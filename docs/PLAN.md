@@ -24,23 +24,23 @@ Ruby 4.0.10 · Rails 8.1.4 · Node 26 · npm 11 · PostgreSQL 19 · Docker 29
 
 Each milestone is several small commits. Specs come before or with the code.
 
-| # | Milestone | Status |
-| --- | --- | --- |
-| 0 | Docs: requirements, clarifications, architecture, CLAUDE.md, .gitignore | done |
-| 1 | Scaffold backend (generator output committed untouched) | todo |
-| 2 | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job | done |
-| 3 | Scaffold frontend (generator output committed untouched) | todo |
-| 4 | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Vite `/api` proxy, CI job | todo |
-| 5 | Reference data: countries, exchange_rates, departments, job_titles | todo |
-| 6 | Employees + salaries + `current_salaries` view, business rules | todo |
-| 7 | Auth (users belong to employees, sessions, cookie) + Pundit policies and scopes | todo |
-| 8 | Employees API: list / search / filter / sort / paginate, show, create, update, terminate; salaries endpoints; CSV export | todo |
-| 9 | Insights queries + endpoints | todo |
-| 10 | Seed: 10,000 deterministic employees, HR + demo employee logins | todo |
-| 11 | Frontend: login, layout, employees list, detail, forms, salary history, terminate | todo |
-| 12 | Frontend: insights page, My profile | todo |
-| 13 | Dockerfile, SPA fallback route, Kamal deploy to AWS Lightsail with own domain + TLS | todo |
-| 14 | Finish: README (setup, run, test, deploy, demo link), AI_USAGE.md, performance notes, video demo | todo |
+| #   | Milestone                                                                                                                | Status |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ------ |
+| 0   | Docs: requirements, clarifications, architecture, CLAUDE.md, .gitignore                                                  | done   |
+| 1   | Scaffold backend (generator output committed untouched)                                                                  | done   |
+| 2   | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job                                               | done   |
+| 3   | Scaffold frontend (generator output committed untouched)                                                                 | todo   |
+| 4   | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Vite `/api` proxy, CI job             | todo   |
+| 5   | Reference data: countries, exchange_rates, departments, job_titles                                                       | todo   |
+| 6   | Employees + salaries + `current_salaries` view, business rules                                                           | todo   |
+| 7   | Auth (users belong to employees, sessions, cookie) + Pundit policies and scopes                                          | todo   |
+| 8   | Employees API: list / search / filter / sort / paginate, show, create, update, terminate; salaries endpoints; CSV export | todo   |
+| 9   | Insights queries + endpoints                                                                                             | todo   |
+| 10  | Seed: 10,000 deterministic employees, HR + demo employee logins                                                          | todo   |
+| 11  | Frontend: login, layout, employees list, detail, forms, salary history, terminate                                        | todo   |
+| 12  | Frontend: insights page, My profile                                                                                      | todo   |
+| 13  | Dockerfile, SPA fallback route, Kamal deploy to AWS Lightsail with own domain + TLS                                      | todo   |
+| 14  | Finish: README (setup, run, test, deploy, demo link), AI_USAGE.md, performance notes, video demo                         | todo   |
 
 ## Scaffold commands (the human runs these)
 
