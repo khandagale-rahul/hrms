@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -23,6 +23,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.index "lower((name)::text)", name: "index_countries_on_lower_name", unique: true
     t.index ["currency_code"], name: "index_countries_on_currency_code"
     t.check_constraint "code::text ~ '^[A-Z]{2}$'::text", name: "countries_code_format"
+  end
+
+  create_table "departments", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((name)::text)", name: "index_departments_on_lower_name", unique: true
   end
 
   create_table "exchange_rates", primary_key: "currency_code", id: { type: :string, limit: 3 }, force: :cascade do |t|
