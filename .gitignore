@@ -1,0 +1,39 @@
+# Root ignores for the monorepo.
+# backend/ and frontend/ keep their own generated .gitignore files.
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+backend/config/master.key
+backend/config/credentials/*.key
+
+# Dependencies and build output
+node_modules/
+frontend/dist/
+backend/public/assets/
+# SPA build copied into Rails public/ at Docker build time
+backend/public/index.html
+backend/public/spa/
+
+# Logs, temp files, coverage
+*.log
+tmp/
+coverage/
+.rspec_status
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+
+# Claude Code local settings (shared settings.json stays tracked)
+.claude/settings.local.json
