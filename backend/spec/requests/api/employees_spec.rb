@@ -37,7 +37,8 @@ RSpec.describe "Employees API", type: :request do
         "id" => Employee.find_by!(email: "asha@acme.test").id,
         "employee_code" => match(/\AEMP-\d{5}\z/),
         "full_name" => "Asha Rao",
-        "country_code" => "IN"
+        "status" => "active",
+        "hired_on" => "2025-04-01"
       )
     end
 
@@ -84,6 +85,88 @@ RSpec.describe "Employees API", type: :request do
 
     it "returns 401 without a login" do
       create_employee
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe "GET /api/employees/:id" do
+    let(:employee) do
+      create(:employee, :active,
+             full_name: "Asha Rao",
+             email: "asha@acme.test",
+             country: create(:country, code: "IN", name: "India",
+                                       exchange_rate: create(:exchange_rate, currency_code: "INR")),
+             department: create(:department, name: "Engineering"),
+             job_title: create(:job_title, name: "Software Engineer"),
+             hired_on: Date.new(2024, 1, 15))
+    end
+
+    it "returns the employee's profile with lookup names and employment" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees/#{employee.id}", as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json["employee"]).to eq(
+        "id" => employee.id,
+        "employee_code" => employee.employee_code,
+        "full_name" => "Asha Rao",
+        "email" => "asha@acme.test",
+        "country" => { "code" => "IN", "name" => "India", "currency_code" => "INR" },
+        "department" => { "id" => employee.department_id, "name" => "Engineering" },
+        "job_title" => { "id" => employee.job_title_id, "name" => "Software Engineer" },
+        "status" => "active",
+        "hired_on" => "2024-01-15",
+        "separated_on" => nil,
+        "separation_category" => nil,
+        "separation_reason" => nil
+      )
+    end
+
+    it "shows a separated employee with the separation details" do
+      separated = create(:employee)
+      create(:employment, :separated, employee: separated, hired_on: Date.new(2024, 1, 15),
+                                      separation_reason: "Moved abroad")
+      sign_in_as(hr_manager)
+
+      get "/api/employees/#{separated.id}", as: :json
+
+      expect(json["employee"]).to include(
+        "status" => "separated",
+        "separated_on" => "2025-06-30",
+        "separation_category" => "resigned",
+        "separation_reason" => "Moved abroad"
+      )
+    end
+
+    it "lets an employee login see its own record" do
+      sign_in_as(create(:user, employee: employee))
+
+      get "/api/employees/#{employee.id}", as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json["employee"]["id"]).to eq(employee.id)
+    end
+
+    it "returns 404 to an employee login for someone else's record, hiding that it exists" do
+      sign_in_as(create(:user))
+
+      get "/api/employees/#{employee.id}", as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 404 for an id that does not exist" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees/0", as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 401 without a login" do
+      get "/api/employees/#{employee.id}", as: :json
 
       expect(response).to have_http_status(:unauthorized)
     end

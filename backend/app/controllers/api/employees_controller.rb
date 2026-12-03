@@ -1,5 +1,15 @@
 module Api
   class EmployeesController < BaseController
+    # Found through the policy scope, so someone else's record is a 404.
+    def show
+      employee = policy_scope(Employee)
+        .includes(:country, :department, :job_title, :current_employment)
+        .find(params[:id])
+      authorize employee
+
+      render json: EmployeeSerializer.new(employee).as_json
+    end
+
     def create
       authorize Employee
 
