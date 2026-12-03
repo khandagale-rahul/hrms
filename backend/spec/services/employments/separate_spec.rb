@@ -64,6 +64,13 @@ RSpec.describe Employments::Separate do
       expect(call(separated_on: "2024-01-14").errors).to eq({ separated_on: [ "can't be before the hire date" ] })
     end
 
+    it "reports a date before the latest salary" do
+      create(:salary, employee: employee, effective_on: Date.new(2026, 3, 1))
+
+      expect(call(separated_on: "2026-02-15").errors)
+        .to eq({ separated_on: [ "can't be before the latest salary (2026-03-01)" ] })
+    end
+
     it "reports an unknown category" do
       expect(call(separation_category: "fired").errors).to eq({ separation_category: [ "is not included in the list" ] })
     end
@@ -77,6 +84,10 @@ RSpec.describe Employments::Separate do
       expect(employee.reload).to be_active
       expect(user.sessions.count).to eq(1)
     end
+  end
+
+  it "locks the open employment, so a salary being recorded at the same moment waits" do
+    expect(sql_during { call }).to include(a_string_matching(/FROM "employments".*FOR UPDATE/))
   end
 
   it "refuses an employee who is already separated" do

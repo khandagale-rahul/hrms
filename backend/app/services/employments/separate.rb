@@ -14,6 +14,8 @@ module Employments
     def call
       ActiveRecord::Base.transaction do
         # Locked, so a concurrent separation waits and then finds none open.
+        # Salaries::Record takes the same lock, so a salary and a separation
+        # never interleave.
         employment = @employee.employments.lock.find_by(separated_on: nil)
         next Result.failure({ base: [ "Employee is already separated" ] }) if employment.nil?
 

@@ -111,6 +111,23 @@ RSpec.describe Employment do
       expect(employment.errors[:separated_on]).to include("can't be in the future")
     end
 
+    it "rejects a separation before the latest salary, which would start after they left" do
+      employee = create(:salary, effective_on: Date.new(2026, 3, 1)).employee
+      employment = employee.employments.sole
+      employment.assign_attributes(separated_on: Date.new(2026, 2, 15), separation_category: "resigned")
+
+      expect(employment).not_to be_valid
+      expect(employment.errors[:separated_on]).to include("can't be before the latest salary (2026-03-01)")
+    end
+
+    it "accepts a separation on the day of the latest salary" do
+      employee = create(:salary, effective_on: Date.new(2026, 3, 1)).employee
+      employment = employee.employments.sole
+      employment.assign_attributes(separated_on: Date.new(2026, 3, 1), separation_category: "resigned")
+
+      expect(employment).to be_valid
+    end
+
     it "allows a new open employment once the earlier one is separated" do
       earlier = create(:employment, :separated)
 

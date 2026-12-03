@@ -45,6 +45,7 @@ class Employment < ApplicationRecord
   validates :separation_reason, absence: true, if: :open?
   validate :hired_on_not_in_future
   validate :separated_on_within_employment
+  validate :separated_on_not_before_latest_salary
 
   def open?
     separated_on.nil?
@@ -61,5 +62,15 @@ class Employment < ApplicationRecord
 
     errors.add(:separated_on, "can't be in the future") if separated_on.future?
     errors.add(:separated_on, "can't be before the hire date") if hired_on && separated_on < hired_on
+  end
+
+  # Otherwise the latest salary of this period would start after they left.
+  def separated_on_not_before_latest_salary
+    return if separated_on.blank? || employee.nil?
+
+    latest = employee.salaries.where(effective_on: hired_on..).maximum(:effective_on)
+    return if latest.nil? || separated_on >= latest
+
+    errors.add(:separated_on, "can't be before the latest salary (#{latest.iso8601})")
   end
 end

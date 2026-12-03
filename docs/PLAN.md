@@ -34,7 +34,7 @@ Each milestone is several small commits. Specs come before or with the code.
 | 5   | Reference data: countries, exchange_rates, departments, job_titles                                                                      | done   |
 | 6   | Employees, employments, salaries, `current_employments` and `current_salaries` views, `Result`, `Employees::Create`, `Salaries::Record` | done   |
 | 7   | Auth (users belong to employees, sessions, cookie), permissions, base API controller                                                    | done   |
-| 8   | Employees API as vertical slices, one feature per commit (see below)                                                                    | todo   |
+| 8   | Employees API as vertical slices, one feature per commit (see below)                                                                    | done   |
 | 9   | Insights queries + endpoints (with `InsightsPolicy`)                                                                                    | todo   |
 | 10  | Seed: 10,000 deterministic employees, HR + demo employee logins                                                                         | todo   |
 | 11  | Frontend: login, layout, employees list, detail, forms, salary history, separate                                                        | todo   |
@@ -44,7 +44,7 @@ Each milestone is several small commits. Specs come before or with the code.
 
 ## Where we are
 
-Milestone 7 is done; milestone 8 is next.
+Milestone 8 is done; milestone 9 is next.
 
 Rule for every milestone: nothing is built ahead of the feature that uses it. A service, policy, helper or column lands in the same commit as the first endpoint that calls it. That is why milestone 6 left out `Employees::Update` and `Employments::Separate`, and why milestone 7 moved its policies, `salaries.changed_by_id` and the log filter into milestone 8.
 
@@ -55,20 +55,42 @@ Rule for every milestone: nothing is built ahead of the feature that uses it. A 
 - `POST / GET / DELETE /api/session`. Returns `id`, `employee_id`, `full_name`, `email` and `permissions` (from `User::PERMISSIONS`, the one role-to-permission map), never the role name.
 - `Api::BaseController`: `verify_authorized` after every action, `verify_policy_scoped` after `index`; `render_error` and `render_validation_errors` give one error shape, `{ "errors": { field: [messages] } }` with `base` for 401 / 403 / 404. `Api::SessionsController` skips `verify_authorized` (no record).
 
-### Milestone 8: one feature per commit
+### Milestone 8: employees API (done)
 
-Each commit carries service (if any) + policy rule and its spec + controller + serializer + request spec, and leaves the feature usable through the API.
+One commit per endpoint, each with its service, policy rule, controller, serializer and specs.
 
-Policy rules as they arrive: `EmployeePolicy` `create?` / `update?` / `separate?` need `employees.write`; `show?` needs `employees.read_all` or the own record; `index?` / `export?` need `employees.read_all`; its scope gives `employees.read_all` everyone, anyone else their own row (so others are 404). `SalaryPolicy`: `index?` any login, scope built on `EmployeePolicy::Scope` (who sees whom is defined once); `create?` needs `salaries.write`.
+| Endpoint                                 | Pieces                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /api/employees`                    | `Employees::Create` (now takes `actor:`), `EmployeePolicy#create?`                |
+| `GET /api/employees/:id`                 | `EmployeePolicy#show?` and `EmployeePolicy::Scope`                                |
+| `GET / POST /api/employees/:id/salaries` | `Salaries::Record` (now takes `actor:`), `SalaryPolicy`                           |
+| `PATCH /api/employees/:id`               | `Employees::Update`, `EmployeePolicy#update?`                                     |
+| `POST /api/employees/:id/separation`     | `Employments::Separate`, `EmployeePolicy#separate?`, `Api::SeparationsController` |
+| `GET /api/employees`                     | `EmployeeSearch` (app/queries), `EmployeePolicy#index?`, pagy                     |
+| `GET /api/employees/export.csv`          | `EmployeeCsvSerializer`, `EmployeePolicy#export?`, `csv` gem                      |
+| `GET /api/lookups`                       | `LookupsPolicy` (any login), `LookupsSerializer`                                  |
 
-1. Create employee: `POST /api/employees` (`Employees::Create`, exists). First policy: adds `User#can?(permission)` (raises on an unknown permission, so a typo fails loudly) and a `can?` helper in `ApplicationPolicy`. Adds `salaries.changed_by_id` (FK to users; decide whether seeded rows may leave it empty) with an `actor:` argument on `Employees::Create`, and salary amounts to `filter_parameters`.
-2. Show employee: `GET /api/employees/:id` (own record for the `employee` role; others 404)
-3. Salary history and record salary: `GET / POST /api/employees/:id/salaries` (`Salaries::Record`, exists; gains the `actor:` argument)
-4. Update employee: `Employees::Update` (profile fields only; ignores salary and employment keys) + `PATCH /api/employees/:id`
-5. Separate employee: `Employments::Separate` (closes the open employment; rejects an already separated employee; ends the employee's sessions) + `POST /api/employees/:id/separation`
-6. List: search, filters, sort, pagination (`EmployeeSearch` query object on the policy scope)
-7. CSV export (same filters; formula-injection escaping)
-8. `GET /api/lookups`
+Decisions made in this milestone:
+
+- `User#can?(permission)` raises on an unknown permission; policies call it through `ApplicationPolicy#can?`. `EmployeePolicy::Scope` is the one place that decides who sees whom (`employees.read_all`: everyone; any other login: its own row). `SalaryPolicy::Scope` builds on it.
+- `salaries.changed_by_id` (FK to users) records who entered a salary. It is nullable: `NULL` means the row did not come through the app (the seed). Every write service that saves a salary takes a required `actor:`. Salary amounts are filtered from logs (`:amount`).
+- Request bodies have a root key: `{ employee: {...} }`, `{ salary: {...} }`, `{ separation: {...} }`. A missing or empty body is a 400 in the error shape. Rails only wraps flat JSON into the model's columns, so a flat body would silently drop `hired_on` and `salary_amount`.
+- `EmployeeSerializer`: profile with `country` / `department` / `job_title` as objects (id or code, plus name), `status` and the current employment's dates. No salary: the detail page reads pay from the salary history.
+- Money and rates are JSON strings (`"1800000.00"`, `SalarySerializer.format_amount`), so the browser does not turn them into floats.
+- `Employments::Separate` locks the open employment (`lock.find_by`), so a concurrent second separation gets "Employee is already separated". It deletes the employee's sessions in the same transaction.
+- List: `q` matches a name containing the text (trigram index) or an exact employee code. Unknown filter values give an empty list. `sort` is `name` (btree index on `employees (full_name, id)`) or `salary`, which orders by the **USD value** (`current_salaries.amount * exchange_rates.usd_per_unit`, `NULLS LAST`), so currencies compare fairly (ARCHITECTURE.md section 3). Rows add `salary: { amount, currency, amount_usd }`; `meta: { page, per_page, total_count, total_pages }`; 25 per page, at most 100.
+- CSV export: the list's search, filters and sort, every matching row. Rows come from `EmployeeListSerializer.row`, so list and export show the same values. Cells starting with `= + - @`, tab or CR get a leading `'`. UTF-8 BOM for Excel. The file is built in memory, which is fine for 10,000 rows.
+
+### Notes for milestone 9 (insights)
+
+- `InsightsPolicy` needs `insights.read`. Insight queries take `policy_scope(Employee)` as their base relation, like `EmployeeSearch`.
+- Join `current_salaries` and `exchange_rates` the way `EmployeeSearch#with_current_salary` does; count active employees only (`Employee.active`).
+- **Mixed currencies after a country change:** `Employees::Update` allows changing an employee's country, and their current salary stays in the old currency until HR records a new one. Local-currency country stats must count only salaries whose currency is the country's currency (or group by currency), or they would add up different currencies. USD figures are unaffected.
+
+### Notes for milestone 10 (seed)
+
+- Seeded salaries leave `changed_by_id` empty.
+- Seeded employees need an open employment and a first salary effective from `hired_on`, in the country's currency, as `Employees::Create` leaves them.
 
 ### Conventions so far
 
@@ -77,6 +99,11 @@ Policy rules as they arrive: `EmployeePolicy` `create?` / `update?` / `separate?
 - Specs that depend on "today" freeze time at 2026-03-10. Factories: `create(:employee, :active, hired_on:)` gives an employee with an open employment; `create(:salary)` builds an active employee in a country with its currency.
 - Request specs log in with `sign_in_as(user)` (spec/support/auth_helpers.rb; the user factory's password is `s3cret-pass`). `create(:user)` is an `employee` login for an active employee; `create(:user, :hr_manager)` for HR.
 - Controllers inherit `Api::BaseController`, find records through `policy_scope(...)` (out-of-scope ids raise RecordNotFound, so 404) and call `authorize`. Failed service results go to `render_validation_errors(result.errors)`.
+- Controllers keep a private `find_employee` (through `policy_scope(Employee)`) and a private `*_params` with `params.expect(root: [...])`.
+- Read-side queries live in `app/queries`, take a base relation and return a relation. When a query adds `select` columns and filters on joined tables, the controller uses `preload`, not `includes`: `includes` would switch to one big JOIN query and drop the extra columns.
+- pagy 43 has a new API: `include Pagy::Method`, then `pagy(:offset, relation, limit:, client_limit:, limit_key: "per_page")` returns `[pagy, records]`. A page past the end is empty, not an error.
+- `csv` is a bundled gem since Ruby 3.4 and is in the Gemfile.
+- Spec pitfalls met this milestone: a helper `def search(params = {})` called as `search(q: "x")` gets keyword arguments, so use `**params`; `.last` on a relation ordered by raw SQL raises `IrreversibleOrderError`, so call `.to_a.last`; a has_many association caches its rows, so `reload` it after a `delete_all`.
 - annotaterb puts its schema block below a new model's class comment; move the class comment back down to sit directly above `class`.
 
 ## Scaffold commands (the human runs these)

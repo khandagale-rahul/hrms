@@ -11,18 +11,25 @@ module Salaries
     end
 
     def call
-      salary = Salary.new(
-        employee: @employee,
-        amount: @attributes[:amount],
-        currency: @employee.country.currency_code,
-        effective_on: @attributes[:effective_on],
-        changed_by: @actor
-      )
+      ActiveRecord::Base.transaction do
+        # Employments::Separate locks the same row, so a separation running at
+        # the same moment finishes first and the open-employment check sees
+        # it (or waits for this salary and checks its date against it).
+        @employee.employments.lock.find_by(separated_on: nil)
 
-      if salary.save
-        Result.success(salary)
-      else
-        Result.failure(salary.errors, record: salary)
+        salary = Salary.new(
+          employee: @employee,
+          amount: @attributes[:amount],
+          currency: @employee.country.currency_code,
+          effective_on: @attributes[:effective_on],
+          changed_by: @actor
+        )
+
+        if salary.save
+          Result.success(salary)
+        else
+          Result.failure(salary.errors, record: salary)
+        end
       end
     rescue ActiveRecord::RecordNotUnique
       # Another request saved a salary for the same date after our check.

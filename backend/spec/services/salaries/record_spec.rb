@@ -86,6 +86,12 @@ RSpec.describe Salaries::Record do
     end
   end
 
+  it "locks the open employment, so a separation running at the same moment waits" do
+    statements = sql_during { call(amount: "1800000.00", effective_on: "2025-04-01") }
+
+    expect(statements).to include(a_string_matching(/FROM "employments".*FOR UPDATE/))
+  end
+
   it "reports the date as taken when another request saved a salary for it first" do
     allow_any_instance_of(Salary).to receive(:save).and_raise(ActiveRecord::RecordNotUnique)
 

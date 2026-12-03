@@ -144,8 +144,8 @@ Salaries:
 
 Separation:
 
-- A separation closes the open employment: `separated_on` (on or after `hired_on`, not in the future), a required `separation_category` (resigned, terminated, retired, deceased, absconded) and an optional `separation_reason`. The database checks that date and category are set together.
-- Separated employees stay readable and exportable, but cannot get new salaries or be separated again.
+- A separation closes the open employment: `separated_on` (on or after `hired_on` and the employment's latest salary, not in the future), a required `separation_category` (resigned, terminated, retired, deceased, absconded) and an optional `separation_reason`. The database checks that date and category are set together.
+- Separated employees stay readable and exportable, but cannot get new salaries or be separated again. Recording a salary and separating both lock the open employment row, so the two cannot interleave.
 - Separating an employee also ends their sessions. Login requires an open employment, so there is no login flag to keep in sync.
 - Re-hiring is out of scope for v1. The data model already supports it: a rehire inserts a new open `employments` row for the same employee (section 12).
 
