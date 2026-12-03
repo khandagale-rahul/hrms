@@ -8,7 +8,9 @@ Salary management web app for ACME's HR Manager: 10,000 employees across multipl
 
 - `backend/`: Rails 8.1 API, PostgreSQL, RSpec
 - `frontend/`: React + TypeScript (Vite), Mantine, TanStack Query, Vitest
-- `docs/`: [REQUIREMENTS.md](docs/REQUIREMENTS.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [CLARIFICATIONS.md](docs/CLARIFICATIONS.md), [AI_USAGE.md](docs/AI_USAGE.md)
+- `docs/`: [REQUIREMENTS.md](docs/REQUIREMENTS.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [PLAN.md](docs/PLAN.md), [CLARIFICATIONS.md](docs/CLARIFICATIONS.md), [AI_USAGE.md](docs/AI_USAGE.md)
+
+This is a take-home assessment. Reviewers judge the code, the tests, the commit history and the docs. **Start every session by reading [docs/PLAN.md](docs/PLAN.md)**: it lists the deliverables, the milestones and where work stands. Mark a milestone done there when it is finished.
 
 The docs are the source of truth. If a change conflicts with them, stop and ask. Do not silently diverge. If a decision changes, update the doc in the same change.
 
@@ -18,7 +20,10 @@ The docs are the source of truth. If a change conflicts with them, stop and ask.
 - **Small steps.** One behaviour per change. Each change leaves the app working and all tests green.
 - **Build only v1 scope, but keep the seams.** Don't build features outside REQUIREMENTS.md. Don't take shortcuts that block the extension points in ARCHITECTURE.md section 12 either (e.g. querying `Employee.all` instead of the policy scope, or checking role names in the UI).
 - **Explain trade-offs.** When there is a real choice, say which option you picked and why in one or two lines. Don't list options you won't use.
-- **Do not commit or push.** The human reviews every change and makes the commits. Suggest a commit message (Conventional Commits: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, with optional scope `backend` / `frontend`).
+- **Do not commit or push.** The human reviews every change and makes the commits. Suggest a commit message (Conventional Commits: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, with optional scope `backend` / `frontend`). Generator output (`rails new`, `npm create vite`) is committed untouched, separately from our changes.
+- **Generators are run by the human.** For `rails new`, `npm create vite` and similar, give the exact command and wait.
+- **Keep instructions simple.** Prefer the plainest commands and steps. No elaborate git manipulation (rewriting or splitting existing commits) unless asked.
+- **Design for "how would you add X?"** Each design decision should leave a clear path for the next likely HRMS feature (more logins and roles, manager scope, approvals, import, audit). Record new seams in ARCHITECTURE.md section 12.
 
 ## Backend rules (Rails)
 
@@ -60,6 +65,10 @@ The docs are the source of truth. If a change conflicts with them, stop and ask.
 | Frontend lint / types | `cd frontend && npm run lint && npm run typecheck` |
 
 Run the relevant tests and linters before saying a change is done. Report failures as they are; do not skip or weaken tests to get green.
+
+## Local toolchain
+
+Ruby 4.0.1, Rails 8.1.4, Node 26, PostgreSQL 19, Docker. Use features these versions support; don't downgrade.
 
 ## AI usage log
 

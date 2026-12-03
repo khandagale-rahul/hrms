@@ -11,6 +11,7 @@ Web application for ACME's HR Manager to manage salary data for 10,000 employees
 - [Requirements](docs/REQUIREMENTS.md): goal, scope, what is deliberately left out and why
 - [Clarifications](docs/CLARIFICATIONS.md): questions asked to the stakeholder, with the default assumed for each
 - [Architecture](docs/ARCHITECTURE.md): system design, data model, API, testing strategy and key decisions
+- [Plan](docs/PLAN.md): deliverables, milestones and progress
 
 ## Stack
 
