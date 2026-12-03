@@ -92,6 +92,39 @@ CREATE VIEW public.current_employments AS
 
 
 --
+-- Name: salaries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.salaries (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    amount numeric(14,2) NOT NULL,
+    currency character varying(3) NOT NULL,
+    effective_on date NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT salaries_amount_positive CHECK ((amount > (0)::numeric)),
+    CONSTRAINT salaries_currency_format CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))
+);
+
+
+--
+-- Name: current_salaries; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.current_salaries AS
+ SELECT DISTINCT ON (employee_id) id,
+    employee_id,
+    amount,
+    currency,
+    effective_on,
+    created_at,
+    updated_at
+   FROM public.salaries
+  ORDER BY employee_id, effective_on DESC;
+
+
+--
 -- Name: departments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -242,23 +275,6 @@ CREATE SEQUENCE public.job_titles_id_seq
 --
 
 ALTER SEQUENCE public.job_titles_id_seq OWNED BY public.job_titles.id;
-
-
---
--- Name: salaries; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.salaries (
-    id bigint NOT NULL,
-    employee_id bigint NOT NULL,
-    amount numeric(14,2) NOT NULL,
-    currency character varying(3) NOT NULL,
-    effective_on date NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT salaries_amount_positive CHECK ((amount > (0)::numeric)),
-    CONSTRAINT salaries_currency_format CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))
-);
 
 
 --
@@ -564,6 +580,7 @@ ALTER TABLE ONLY public.salaries
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203210000'),
 ('20261203200000'),
 ('20261203190000'),
 ('20261203180000'),
