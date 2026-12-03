@@ -1,0 +1,64 @@
+# Salary Management – Requirements (v1)
+
+> Status: written before implementation. Items marked **(assumption)** are my defaults while clarifications are pending; they may change.
+
+## 1. Goal
+
+ACME's HR team manages salary data for **10,000 employees across multiple countries** in Excel. This is slow and error-prone, and simple questions about pay are hard to answer.
+
+Goal: give the **HR Manager** one web application to **manage salary data** and **answer "how does the org pay people?"** in seconds instead of hours.
+
+**Persona:** the HR Manager. Comfortable with Excel, not technical, works with the whole org's data.
+
+## 2. Questions the HR Manager must be able to answer
+
+1. What is the min / max / average / median salary **in a country**?
+2. What is the average salary for a **job title in a country**?
+3. How does pay compare **across countries**? (normalized to USD)
+4. What is the headcount and total salary cost **by country and by department**?
+5. Who is a specific employee, what are they paid, and how has their salary changed?
+
+## 3. Assumptions
+
+- Salary means **annual gross base salary** in the employee's local currency. Bonuses, benefits and equity are excluded. **(assumption)**
+- Cross-country comparison uses **fixed exchange rates to USD**, stored with an "as of" date and shown in the UI. **(assumption)**
+- There is **one HR Manager user**. **(assumption)**
+- Insights count **active employees only**. Leavers are kept, not deleted. **(assumption)**
+
+## 4. Scope – what I will build
+
+| Area | Features |
+|---|---|
+| **Employees** | Server-side paginated list, search by name / employee ID, filter by country / department / job title / status, sort by salary or name. Create, view, edit, and **mark as terminated** (no hard delete). |
+| **Data per employee** | Employee ID, full name, email, job title, department, country, salary, currency, hire date, status (active / terminated), termination date. |
+| **Salary history** | Every salary change is written to a `salary_changes` table (old → new amount, effective date, changed at). Shown on the employee page. A plain table keeps history queryable with SQL. |
+| **Insights** | Per-country stats (min, max, average, median, headcount), average salary by job title within a country, headcount and cost by department, cross-country comparison in USD. All aggregated in SQL. |
+| **Export** | Download the current filtered employee list as **CSV**, so HR can still use Excel when they need to. |
+| **Validation** | Required fields, unique employee ID and email, salary > 0, currency matches country, hire date not in the future, termination date after hire date. Clear errors next to each field. |
+| **Access** | Single HR Manager login (seeded user). |
+| **Seed** | Script that creates **10,000 realistic employees** across several countries, departments and job titles. Deterministic (fixed random seed), fast (bulk insert). |
+
+**Stack:** Ruby on Rails (API mode) + React (TypeScript) + PostgreSQL, in one monorepo.
+
+## 5. Deliberately left out – and why
+
+| Left out | Reason |
+|---|---|
+| **Roles and permissions** | The brief has one persona. One login shows the core value; a policy layer can be added later. |
+| **Excel / CSV import** | Valuable for migration, but needs row-level validation, error reports and duplicate handling. It deserves its own iteration. The seed script covers demo data; CSV export covers the "I still need Excel" case. |
+| **Org-wide salary trend reports** (e.g. average raise per year) | The `salary_changes` table already stores the data. Building reports on it is the next step once HR confirms the need. |
+| **Live exchange rates** | Adds an external dependency and makes numbers change between page loads. Fixed, dated rates are enough for comparison. |
+| **Payroll** (tax, payslips, bonuses, benefits) | That is a payroll system, not salary management. |
+| **Multi-company / multi-tenant** | Only ACME is in scope. |
+
+## 6. Quality and non-functional goals
+
+- **Performance:** list and insights endpoints respond in under ~300 ms with 10,000 employees. Indexes on country, department, job title and status.
+- **Correctness:** money stored as `decimal`, never float. Amounts kept in local currency; converted only for comparison.
+- **Tests:** fast, deterministic unit tests for models, services and insight queries (Rails), and for key components and hooks (React). Test-first where practical.
+- **Maintainability:** business logic in services and query objects, not in controllers or components.
+- **Delivery:** CI runs all tests on every push. Deployed app + video demo.
+
+## 7. Success criteria
+
+The HR Manager can find any employee, update a salary, record a leaver, export a list, and answer the five questions in section 2 **without opening Excel**.
