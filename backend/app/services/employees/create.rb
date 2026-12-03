@@ -13,8 +13,10 @@ module Employees
       "Salary" => { amount: :salary_amount, effective_on: :hired_on }
     }.freeze
 
-    def initialize(attributes)
+    # actor: the User doing the hire, recorded on the first salary.
+    def initialize(attributes, actor:)
       @attributes = attributes.to_h.symbolize_keys
+      @actor = actor
     end
 
     def call
@@ -29,7 +31,8 @@ module Employees
           employee: employee,
           amount: salary_amount,
           currency: employee.country.currency_code,
-          effective_on: hired_on
+          effective_on: hired_on,
+          changed_by: @actor
         )
       end
 

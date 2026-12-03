@@ -16,6 +16,11 @@ module Api
       render_error("Not found", status: :not_found)
     end
 
+    # A body without the expected root key, e.g. { employee: { ... } }.
+    rescue_from ActionController::ParameterMissing do |error|
+      render_error("Missing or invalid parameter: #{error.param}", status: :bad_request)
+    end
+
     rescue_from Pundit::NotAuthorizedError do
       render_error("You are not allowed to do that", status: :forbidden)
     end

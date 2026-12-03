@@ -101,7 +101,7 @@ erDiagram
         decimal amount "14,2"
         string currency "ISO 4217"
         date effective_on
-        bigint changed_by_id FK
+        bigint changed_by_id FK "user who entered it; null for seeded rows"
     }
     USERS {
         bigint id PK

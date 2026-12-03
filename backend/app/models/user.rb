@@ -33,6 +33,8 @@ class User < ApplicationRecord
     "hr_manager" => %w[employees.read_all employees.write salaries.write insights.read],
     "employee" => []
   }.freeze
+  # A permission no role has yet counts as unknown: give it to a role first.
+  KNOWN_PERMISSIONS = PERMISSIONS.values.flatten.uniq.freeze
 
   belongs_to :employee
   has_many :sessions, dependent: :destroy
@@ -64,5 +66,11 @@ class User < ApplicationRecord
 
   def permissions
     PERMISSIONS.fetch(role)
+  end
+
+  def can?(permission)
+    raise ArgumentError, "unknown permission: #{permission}" unless KNOWN_PERMISSIONS.include?(permission)
+
+    permissions.include?(permission)
   end
 end

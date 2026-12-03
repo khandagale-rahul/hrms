@@ -36,6 +36,13 @@ class ApplicationPolicy
     false
   end
 
+  private
+
+  # Policies check permissions, never role names (see User::PERMISSIONS).
+  def can?(permission)
+    user.can?(permission)
+  end
+
   class Scope
     def initialize(user, scope)
       @user = user

@@ -2,21 +2,24 @@
 #
 # Table name: salaries
 #
-#  id           :bigint           not null, primary key
-#  amount       :decimal(14, 2)   not null
-#  currency     :string(3)        not null
-#  effective_on :date             not null
-#  created_at   :datetime         not null
-#  updated_at   :datetime         not null
-#  employee_id  :bigint           not null
+#  id            :bigint           not null, primary key
+#  amount        :decimal(14, 2)   not null
+#  currency      :string(3)        not null
+#  effective_on  :date             not null
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#  changed_by_id :bigint
+#  employee_id   :bigint           not null
 #
 # Indexes
 #
+#  index_salaries_on_changed_by_id                 (changed_by_id)
 #  index_salaries_on_currency                      (currency)
 #  index_salaries_on_employee_id_and_effective_on  (employee_id,effective_on) UNIQUE
 #
 # Foreign Keys
 #
+#  fk_rails_...  (changed_by_id => users.id)
 #  fk_rails_...  (currency => exchange_rates.currency_code)
 #  fk_rails_...  (employee_id => employees.id)
 #
@@ -32,6 +35,8 @@ class Salary < ApplicationRecord
   MAX_AMOUNT = 1_000_000_000_000 # decimal(14, 2)
 
   belongs_to :employee, inverse_of: :salaries
+  # Empty for rows created outside the app (the seed).
+  belongs_to :changed_by, class_name: "User", optional: true
 
   normalizes :currency, with: ->(code) { code.strip.upcase }
 

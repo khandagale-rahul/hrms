@@ -6,6 +6,8 @@ RSpec.describe Employees::Create do
   let(:india) { create(:country, code: "IN", name: "India", exchange_rate: create(:exchange_rate, currency_code: "INR")) }
   let(:department) { create(:department) }
   let(:job_title) { create(:job_title) }
+  # let!, so the actor's own employee exists before any "saves nothing" check.
+  let!(:actor) { create(:user, :hr_manager) }
   let(:attributes) do
     {
       full_name: "Asha Rao",
@@ -19,7 +21,7 @@ RSpec.describe Employees::Create do
   end
 
   def call(overrides = {})
-    described_class.new(attributes.merge(overrides)).call
+    described_class.new(attributes.merge(overrides), actor: actor).call
   end
 
   def saved_rows
@@ -50,8 +52,12 @@ RSpec.describe Employees::Create do
                                                          effective_on: Date.new(2025, 4, 1))
     end
 
+    it "records the actor as the one who entered the first salary" do
+      expect(call.record.salaries.sole.changed_by).to eq(actor)
+    end
+
     it "accepts string keys, as controller params provide" do
-      expect(described_class.new(attributes.stringify_keys).call).to be_success
+      expect(described_class.new(attributes.stringify_keys, actor: actor).call).to be_success
     end
   end
 
@@ -99,20 +105,20 @@ RSpec.describe Employees::Create do
       invalid_salary = Salary.new(amount: 0).tap(&:validate)
       allow(Salary).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(invalid_salary))
 
-      result = call
+      result = nil
+      expect { result = call }.not_to change { saved_rows }
 
       expect(result).to be_failure
       expect(result.errors[:salary_amount]).to include("must be greater than 0")
-      expect(saved_rows).to eq([ 0, 0, 0 ])
     end
 
     it "reports the email as taken when the database rejects a duplicate saved concurrently" do
       allow_any_instance_of(Employee).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique)
 
-      result = call
+      result = nil
+      expect { result = call }.not_to change { saved_rows }
 
       expect(result.errors).to eq({ email: [ "has already been taken" ] })
-      expect(saved_rows).to eq([ 0, 0, 0 ])
     end
   end
 end

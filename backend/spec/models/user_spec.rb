@@ -76,6 +76,20 @@ RSpec.describe User do
     end
   end
 
+  describe "#can?" do
+    it "is true for a permission the role has" do
+      expect(build(:user, :hr_manager).can?("employees.write")).to be(true)
+    end
+
+    it "is false for a permission the role lacks" do
+      expect(build(:user).can?("employees.write")).to be(false)
+    end
+
+    it "raises on an unknown permission, so a typo fails loudly" do
+      expect { build(:user).can?("employees.wirte") }.to raise_error(ArgumentError, /unknown permission/)
+    end
+  end
+
   describe ".authenticate_by_email" do
     let!(:user) { create(:user, employee: create(:employee, :active, email: "asha@acme.test"), password: "s3cret-pass") }
 

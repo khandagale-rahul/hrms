@@ -103,6 +103,7 @@ CREATE TABLE public.salaries (
     effective_on date NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    changed_by_id bigint,
     CONSTRAINT salaries_amount_positive CHECK ((amount > (0)::numeric)),
     CONSTRAINT salaries_currency_format CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))
 );
@@ -601,6 +602,13 @@ CREATE UNIQUE INDEX index_job_titles_on_lower_name ON public.job_titles USING bt
 
 
 --
+-- Name: index_salaries_on_changed_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salaries_on_changed_by_id ON public.salaries USING btree (changed_by_id);
+
+
+--
 -- Name: index_salaries_on_currency; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -642,6 +650,14 @@ ALTER TABLE ONLY public.employees
 
 ALTER TABLE ONLY public.employments
     ADD CONSTRAINT fk_rails_2a715e227c FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
+-- Name: salaries fk_rails_355200410d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salaries
+    ADD CONSTRAINT fk_rails_355200410d FOREIGN KEY (changed_by_id) REFERENCES public.users(id);
 
 
 --
@@ -707,6 +723,7 @@ ALTER TABLE ONLY public.salaries
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203210003'),
 ('20261203210002'),
 ('20261203210001'),
 ('20261203210000'),
