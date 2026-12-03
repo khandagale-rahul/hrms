@@ -55,6 +55,43 @@ CREATE TABLE public.countries (
 
 
 --
+-- Name: employments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.employments (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    hired_on date NOT NULL,
+    separated_on date,
+    separation_category character varying,
+    separation_reason text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT employments_separated_on_after_hired_on CHECK ((separated_on >= hired_on)),
+    CONSTRAINT employments_separation_category_valid CHECK (((separation_category)::text = ANY ((ARRAY['resigned'::character varying, 'terminated'::character varying, 'retired'::character varying, 'deceased'::character varying, 'absconded'::character varying])::text[]))),
+    CONSTRAINT employments_separation_date_and_category_together CHECK (((separated_on IS NULL) = (separation_category IS NULL))),
+    CONSTRAINT employments_separation_reason_only_when_separated CHECK (((separation_reason IS NULL) OR (separated_on IS NOT NULL)))
+);
+
+
+--
+-- Name: current_employments; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.current_employments AS
+ SELECT DISTINCT ON (employee_id) id,
+    employee_id,
+    hired_on,
+    separated_on,
+    separation_category,
+    separation_reason,
+    created_at,
+    updated_at
+   FROM public.employments
+  ORDER BY employee_id, hired_on DESC;
+
+
+--
 -- Name: departments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -139,26 +176,6 @@ CREATE SEQUENCE public.employees_id_seq
 --
 
 ALTER SEQUENCE public.employees_id_seq OWNED BY public.employees.id;
-
-
---
--- Name: employments; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.employments (
-    id bigint NOT NULL,
-    employee_id bigint NOT NULL,
-    hired_on date NOT NULL,
-    separated_on date,
-    separation_category character varying,
-    separation_reason text,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT employments_separated_on_after_hired_on CHECK ((separated_on >= hired_on)),
-    CONSTRAINT employments_separation_category_valid CHECK (((separation_category)::text = ANY ((ARRAY['resigned'::character varying, 'terminated'::character varying, 'retired'::character varying, 'deceased'::character varying, 'absconded'::character varying])::text[]))),
-    CONSTRAINT employments_separation_date_and_category_together CHECK (((separated_on IS NULL) = (separation_category IS NULL))),
-    CONSTRAINT employments_separation_reason_only_when_separated CHECK (((separation_reason IS NULL) OR (separated_on IS NOT NULL)))
-);
 
 
 --
@@ -466,6 +483,7 @@ ALTER TABLE ONLY public.employees
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203190000'),
 ('20261203180000'),
 ('20261203170000'),
 ('20261203160000'),

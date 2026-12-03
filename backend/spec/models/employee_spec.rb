@@ -151,4 +151,35 @@ RSpec.describe Employee do
       expect(employee.errors[:base]).to include("Cannot delete record because dependent employments exist")
     end
   end
+
+  describe "employment status" do
+    before { travel_to Date.new(2026, 3, 10) }
+
+    let!(:active) { create(:employment).employee }
+    let!(:separated) { create(:employment, :separated).employee }
+    let!(:rehired) do
+      create(:employee).tap do |employee|
+        create(:employment, :separated, employee:, hired_on: Date.new(2020, 2, 1), separated_on: Date.new(2022, 4, 30))
+        create(:employment, employee:, hired_on: Date.new(2025, 9, 1))
+      end
+    end
+
+    it "lists employees whose latest employment is open as active" do
+      expect(described_class.active).to contain_exactly(active, rehired)
+    end
+
+    it "lists employees whose latest employment is closed as separated" do
+      expect(described_class.separated).to contain_exactly(separated)
+    end
+
+    it "is active? only while the latest employment is open" do
+      expect(active).to be_active
+      expect(rehired).to be_active
+      expect(separated).not_to be_active
+    end
+
+    it "is not active without any employment" do
+      expect(create(:employee)).not_to be_active
+    end
+  end
 end

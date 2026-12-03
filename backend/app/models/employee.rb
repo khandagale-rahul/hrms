@@ -41,6 +41,11 @@ class Employee < ApplicationRecord
   belongs_to :department
   belongs_to :job_title
   has_many :employments, inverse_of: :employee, dependent: :restrict_with_error
+  has_one :current_employment, inverse_of: :employee # read-only view, see CurrentEmployment
+
+  # Active and separated are decided only by the current_employments view.
+  scope :active, -> { joins(:current_employment).where(current_employments: { separated_on: nil }) }
+  scope :separated, -> { joins(:current_employment).where.not(current_employments: { separated_on: nil }) }
 
   # Assigned by the database on insert (see the employee_code_seq default).
   attr_readonly :employee_code
@@ -54,4 +59,8 @@ class Employee < ApplicationRecord
   validates :email, presence: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true },
                     uniqueness: { case_sensitive: false }
+
+  def active?
+    current_employment&.open? || false
+  end
 end
