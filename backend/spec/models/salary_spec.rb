@@ -105,6 +105,40 @@ RSpec.describe Salary do
     end
   end
 
+  describe "after a country change" do
+    # Hired in India, paid in INR, then moved to the US: new salaries are in USD.
+    let(:employee) do
+      create(:salary, currency: "INR", effective_on: Date.new(2025, 4, 1),
+                      employee: create(:employee, :active, hired_on: Date.new(2024, 1, 15), country: india)).employee
+    end
+    let(:india) { create(:country, exchange_rate: create(:exchange_rate, currency_code: "INR")) }
+    let(:usa) { create(:country, exchange_rate: create(:exchange_rate, currency_code: "USD", usd_per_unit: "1")) }
+
+    before { employee.update!(country: usa) }
+
+    def usd_salary(effective_on)
+      build(:salary, employee: employee, currency: "USD", effective_on: effective_on)
+    end
+
+    it "accepts a salary in the new currency after the latest one in the old currency" do
+      expect(usd_salary(Date.new(2025, 9, 1))).to be_valid
+    end
+
+    it "rejects a salary in the new currency dated before the latest one in the old currency" do
+      salary = usd_salary(Date.new(2025, 1, 1))
+
+      expect(salary).not_to be_valid
+      expect(salary.errors[:effective_on]).to eq([ "can't be before the latest salary in INR (2025-04-01)" ])
+    end
+
+    it "reports only the date clash for a salary on the same day as the latest one in the old currency" do
+      salary = usd_salary(Date.new(2025, 4, 1))
+
+      expect(salary).not_to be_valid
+      expect(salary.errors[:effective_on]).to eq([ "already has a salary on this date" ])
+    end
+  end
+
   describe "normalization" do
     it "upcases and strips the currency" do
       expect(build(:salary, currency: " inr ").currency).to eq("INR")

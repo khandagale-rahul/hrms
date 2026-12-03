@@ -47,6 +47,7 @@ class Salary < ApplicationRecord
   validate :currency_of_employee_country
   validate :effective_on_not_in_future
   validate :within_open_employment
+  validate :not_before_salary_in_other_currency
 
   def readonly?
     persisted? || super
@@ -77,5 +78,21 @@ class Salary < ApplicationRecord
     elsif effective_on && effective_on < current.hired_on
       errors.add(:effective_on, "can't be before the hire date (#{current.hired_on.iso8601})")
     end
+  end
+
+  # After a country change the earlier salaries are in the old currency and
+  # new ones in the new country's. A new salary dated before the latest one
+  # in another currency would put new-currency pay in the old country's
+  # period. The date of the move is not stored, so this is the strictest
+  # check available (see ARCHITECTURE.md, business rules).
+  def not_before_salary_in_other_currency
+    return if employee.nil? || currency.blank? || effective_on.nil?
+
+    latest_on, latest_currency = employee.salaries.where.not(currency: currency)
+                                         .order(effective_on: :desc).pick(:effective_on, :currency)
+    # The same date is already refused by the one-salary-per-day rule.
+    return if latest_on.nil? || effective_on >= latest_on
+
+    errors.add(:effective_on, "can't be before the latest salary in #{latest_currency} (#{latest_on.iso8601})")
   end
 end
