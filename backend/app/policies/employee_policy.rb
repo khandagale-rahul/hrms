@@ -13,6 +13,10 @@ class EmployeePolicy < ApplicationPolicy
     can?("employees.write")
   end
 
+  def separate?
+    can?("employees.write")
+  end
+
   class Scope < ApplicationPolicy::Scope
     def resolve
       if user.can?("employees.read_all")

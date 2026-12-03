@@ -3,6 +3,7 @@ Rails.application.routes.draw do
     resource :session, only: %i[show create destroy]
     resources :employees, only: %i[show create update] do
       resources :salaries, only: %i[index create]
+      resource :separation, only: %i[create]
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
