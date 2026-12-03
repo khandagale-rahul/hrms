@@ -32,12 +32,12 @@ Each milestone is several small commits. Specs come before or with the code.
 | 3   | Scaffold frontend (generator output committed untouched)                                                                             | done   |
 | 4   | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Prettier, Vite `/api` proxy, CI job               | done   |
 | 5   | Reference data: countries, exchange_rates, departments, job_titles                                                                   | done   |
-| 6   | Employees + salaries + `current_salaries` view, business rules                                                                       | todo   |
+| 6   | Employees + employments + salaries, `current_employments` and `current_salaries` views, business rules                              | todo   |
 | 7   | Auth (users belong to employees, sessions, cookie) + Pundit policies and scopes                                                      | todo   |
-| 8   | Employees API: list / search / filter / sort / paginate, show, create, update, terminate; salaries endpoints; CSV export; `/lookups` | todo   |
+| 8   | Employees API: list / search / filter / sort / paginate, show, create, update, separate; salaries endpoints; CSV export; `/lookups` | todo   |
 | 9   | Insights queries + endpoints                                                                                                         | todo   |
 | 10  | Seed: 10,000 deterministic employees, HR + demo employee logins                                                                      | todo   |
-| 11  | Frontend: login, layout, employees list, detail, forms, salary history, terminate                                                    | todo   |
+| 11  | Frontend: login, layout, employees list, detail, forms, salary history, separate                                                     | todo   |
 | 12  | Frontend: insights page, My profile                                                                                                  | todo   |
 | 13  | Dockerfile, SPA fallback route, Kamal deploy to AWS Lightsail with own domain + TLS                                                  | todo   |
 | 14  | Finish: README (setup, run, test, deploy, demo link), AI_USAGE.md, performance notes, video demo                                     | todo   |

@@ -29,12 +29,12 @@ Goal: give the **HR Manager** one web application to **manage salary data** and 
 
 | Area | Features |
 |---|---|
-| **Employees** | Server-side paginated list, search by name / employee ID, filter by country / department / job title / status, sort by salary or name. Create, view, edit, and **mark as terminated** (no hard delete). |
-| **Data per employee** | Employee ID, full name, email, job title, department, country, salary, currency, hire date, status (active / terminated), termination date. |
+| **Employees** | Server-side paginated list, search by name / employee ID, filter by country / department / job title / status, sort by salary or name. Create, view, edit, and **record a separation** (resigned, terminated, retired, deceased, absconded; no hard delete). |
+| **Data per employee** | Employee ID, full name, email, job title, department, country, salary, currency, hire date, status (active / separated), separation date, category and reason. |
 | **Salary history** | Every salary is a row in a `salaries` table (amount, currency, effective date). The row with the latest effective date is the current salary. Shown on the employee page. A plain table keeps history queryable with SQL. |
 | **Insights** | Per-country stats (min, max, average, median, headcount), average salary by job title within a country, headcount and cost by department, cross-country comparison in USD. All aggregated in SQL. |
 | **Export** | Download the current filtered employee list as **CSV**, so HR can still use Excel when they need to. |
-| **Validation** | Required fields, unique employee ID and email, salary > 0, currency matches country, hire date not in the future, termination date after hire date. Clear errors next to each field. |
+| **Validation** | Required fields, unique employee ID and email, salary > 0, currency matches country, hire date not in the future, separation date on or after hire date and not in the future. Clear errors next to each field. |
 | **Access** | Login with a role. **HR Manager:** full access. **Employee:** sees only their own profile and salary history ("My profile"). v1 seeds one HR Manager and one demo employee login; giving every employee a login is a data change, not a code change. |
 | **Seed** | Script that creates **10,000 realistic employees** across several countries, departments and job titles. Deterministic (fixed random seed), fast (bulk insert). |
 
@@ -49,7 +49,8 @@ Goal: give the **HR Manager** one web application to **manage salary data** and 
 | **Excel / CSV import** | Valuable for migration, but needs row-level validation, error reports and duplicate handling. It deserves its own iteration. The seed script covers demo data; CSV export covers the "I still need Excel" case. |
 | **Org-wide salary trend reports** (e.g. average raise per year) | The `salaries` table already stores the data. Building reports on it is the next step once HR confirms the need. |
 | **Live exchange rates** | Adds an external dependency and makes numbers change between page loads. Fixed, dated rates are enough for comparison. |
-| **Payroll** (tax, payslips, bonuses, benefits) | That is a payroll system, not salary management. |
+| **Re-hiring a former employee** | Rare compared with the daily work in scope. Employment periods are already stored separately from the person, so rehire is a new service and button, not a data-model change. |
+| **Payroll** (tax, payslips, bonuses, benefits, full and final settlement) | That is a payroll system, not salary management. |
 | **Multi-company / multi-tenant** | Only ACME is in scope. |
 
 ## 6. Quality and non-functional goals

@@ -53,6 +53,7 @@ erDiagram
     COUNTRIES ||--o{ EMPLOYEES : "works in"
     DEPARTMENTS ||--o{ EMPLOYEES : "belongs to"
     JOB_TITLES ||--o{ EMPLOYEES : holds
+    EMPLOYEES ||--o{ EMPLOYMENTS : "employed during"
     EMPLOYEES ||--o{ SALARIES : has
     EMPLOYEES ||--o| USERS : "logs in as"
     USERS ||--o{ SALARIES : "recorded by"
@@ -85,9 +86,14 @@ erDiagram
         string country_code FK
         bigint department_id FK
         bigint job_title_id FK
-        date hire_date
-        string status "active | terminated"
-        date terminated_on
+    }
+    EMPLOYMENTS {
+        bigint id PK
+        bigint employee_id FK
+        date hired_on
+        date separated_on "null while employed"
+        string separation_category "resigned | terminated | retired | deceased | absconded"
+        text separation_reason "optional note"
     }
     SALARIES {
         bigint id PK
@@ -116,29 +122,32 @@ All tables also have `created_at` / `updated_at`. `exchange_rates` holds one cur
 Design notes:
 
 - **A user is a login, not a person.** `users` holds only credentials and a role, and points to exactly one employee. Name, email and everything else about the person live on `employees`, so there is one record per human. Login uses the employee's work email. An employee without a `users` row simply cannot log in.
+- **Employment periods live in `employments`, not on `employees`.** An employee is the person; an employment is one period of working for ACME, from `hired_on` to `separated_on`. Leaving (resigning, being terminated, retiring, death, absconding) is recorded on that row with a category and an optional free-text reason. The employee is **active while their latest employment is open** (`separated_on IS NULL`). A `current_employments` view (latest `hired_on` per employee, same pattern as `current_salaries`) is the one place that defines "active". The employee record, employee code and login stay the same across periods, so a rehire is a new `employments` row, not a new employee.
 - **Lookup tables for department and job title**, not free text. Free text splits stats ("Software Engineer" vs "software engineer"), and lookup tables give the UI clean filter dropdowns.
+- **Employee codes come from the database.** `employee_code` defaults to `'EMP-' || lpad(nextval('employee_code_seq'), 5, '0')`, so concurrent creates never collide and the app never computes "the next code". The code cannot change once saved. Five digits allow 99,999 employees; widening it later is a format change only.
 - **`salaries` is the single source of truth for pay.** Each row is "from `effective_on`, this employee is paid `amount` in `currency`". The **current salary is the row with the latest `effective_on`**. There is no copy on `employees`, so the two can never disagree. Rows are never updated or deleted: a correction is a new row.
 - **A `current_salaries` database view** (`SELECT DISTINCT ON (employee_id) ... ORDER BY employee_id, effective_on DESC`) gives one row per employee. The list, sort, export and insights queries join this view, so "which salary is current" is defined in exactly one place.
 - **Currency lives on each salary row**, validated against the employee's country currency at the time it is recorded. If an employee moves country, the new salary is recorded in the new currency and the history keeps the old ones.
 - **Money is `decimal`**, never float. Conversion to USD happens only in insight queries and display.
 - **Constraints live in the database too:** NOT NULL, unique indexes, foreign keys, and `CHECK (amount > 0)`. Model validations give friendly messages; the database guarantees integrity.
 
-Indexes: unique `users.employee_id`, `(status, country_code)`, `department_id`, `job_title_id`, unique `employee_code`, unique `lower(email)`, unique `(employee_id, effective_on)` on `salaries` (also serves the view), and a `pg_trgm` GIN index on `full_name` for fast "contains" search.
+Indexes: unique `users.employee_id`, `country_code`, `department_id`, `job_title_id`, unique `employee_code`, unique `lower(email)`, unique `(employee_id, effective_on)` on `salaries` and unique `(employee_id, hired_on)` on `employments` (each also serves its view), a partial unique index on `employments(employee_id) WHERE separated_on IS NULL` (at most one open employment), and a `pg_trgm` GIN index on `full_name` for fast "contains" search.
 
 ### Business rules
 
 Salaries:
 
-- `effective_on` must be on or after the hire date and **not in the future**. Scheduled future raises are out of scope for v1.
+- `effective_on` must be on or after the current employment's `hired_on` and **not in the future**. Scheduled future raises are out of scope for v1.
 - One salary per employee per `effective_on` date, enforced by a unique index. This also settles concurrent writes: the second insert fails cleanly instead of creating an ambiguous "current" salary.
 - Backdated rows are allowed (e.g. entering a forgotten raise). Because "current" is always computed from the latest date, inserting rows out of order cannot corrupt it.
 - The previous amount and the raise percentage are not stored; the UI computes them from adjacent rows when showing history.
 
-Termination:
+Separation:
 
-- `terminated_on` must be on or after `hire_date` and not in the future.
-- Terminated employees stay readable and exportable, but cannot get new salaries or be terminated again. Re-hiring is out of scope for v1.
-- Terminating an employee also ends their sessions, and a terminated employee cannot log in.
+- A separation closes the open employment: `separated_on` (on or after `hired_on`, not in the future), a required `separation_category` (resigned, terminated, retired, deceased, absconded) and an optional `separation_reason`. The database checks that date and category are set together.
+- Separated employees stay readable and exportable, but cannot get new salaries or be separated again.
+- Separating an employee also ends their sessions. Login requires an open employment, so there is no login flag to keep in sync.
+- Re-hiring is out of scope for v1. The data model already supports it: a rehire inserts a new open `employments` row for the same employee (section 12).
 
 ## 4. Backend design
 
@@ -147,7 +156,7 @@ Layers, each with one job:
 | Layer         | Responsibility                                                                 | Examples                                                                                          |
 | ------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | Controllers   | Parse params, call one service or query, render. No business logic.            | `Api::EmployeesController`                                                                        |
-| Services      | Write-side business rules, one public `call`, run in a transaction.            | `Employees::Create`, `Employees::Update`, `Employees::Terminate`, `Salaries::Record`              |
+| Services      | Write-side business rules, one public `call`, run in a transaction.            | `Employees::Create`, `Employees::Update`, `Employments::Separate`, `Salaries::Record`             |
 | Policies      | Who may do what, and which rows they may see (Pundit).                          | `EmployeePolicy`, `SalaryPolicy`, `InsightsPolicy`                                                |
 | Query objects | Read-side: filtering, sorting, aggregation. Return relations or plain structs. | `EmployeeSearch`, `Insights::CountryStats`, `Insights::JobTitleStats`, `Insights::DepartmentCost` |
 | Serializers   | Plain Ruby objects that shape JSON. No gem.                                    | `EmployeeSerializer`                                                                              |
@@ -161,7 +170,7 @@ Services return a small result object (`success?`, `record`, `errors`) so contro
 | --- | --- | --- |
 | List / search / export employees | all | not allowed |
 | View employee profile and salary history | any | own only |
-| Create / edit / terminate employee, record salary | yes | no |
+| Create / edit / separate employee, record salary | yes | no |
 | Insights | yes | no |
 
 **Query objects take a base relation**, never `Employee.all`. Controllers pass the policy scope in, e.g. `Insights::CountryStats.new(policy_scope(Employee))`. Today HR's scope is everyone; when a narrower scope appears (a manager's team, one country's HR), every list, export and insight follows it with no change to the queries.
@@ -170,7 +179,7 @@ Services return a small result object (`success?`, `record`, `errors`) so contro
 
 **Input safety:** sort columns and directions are checked against an allow-list before they reach SQL. `per_page` is clamped. Unknown filter values return an empty result, not an error.
 
-**Insights in SQL:** for example, country stats use `MIN`, `MAX`, `AVG`, `percentile_cont(0.5) WITHIN GROUP (ORDER BY amount)` and `COUNT` over `current_salaries` joined to `employees`, grouped by country and filtered to `status = 'active'`. Values are returned in local currency and in USD (joined to `exchange_rates` on the salary's currency). Department cost is **USD only**, because a department spans currencies and adding mixed currencies is meaningless.
+**Insights in SQL:** for example, country stats use `MIN`, `MAX`, `AVG`, `percentile_cont(0.5) WITHIN GROUP (ORDER BY amount)` and `COUNT` over `current_salaries` joined to `employees`, grouped by country and filtered to active employees (open row in `current_employments`). Values are returned in local currency and in USD (joined to `exchange_rates` on the salary's currency). Department cost is **USD only**, because a department spans currencies and adding mixed currencies is meaningless.
 
 **Authentication:** Rails 8 built-in authentication generator (`has_secure_password`, database-backed `sessions`), adapted for API mode. API mode drops cookie support, so `ActionDispatch::Cookies` and `ActionController::Cookies` are added back. The session id is in a signed, httpOnly, `Secure`, `SameSite=Strict` cookie. Login is rate-limited (Rails 8 `rate_limit`). Together with `SameSite=Strict` and JSON-only requests, this covers CSRF without tokens. The seed creates an HR Manager login and one ordinary employee login for the demo, with passwords from environment variables.
 
@@ -180,9 +189,9 @@ Backend folder structure:
 
 ```
 backend/app/
-├── controllers/api/   base_controller, sessions, lookups, employees, salaries, terminations, insights/*
+├── controllers/api/   base_controller, sessions, lookups, employees, salaries, separations, insights/*
 ├── policies/          application_policy, employee_policy, salary_policy, insights_policy
-├── services/          employees/{create,update,terminate}.rb, salaries/record.rb, result.rb
+├── services/          employees/{create,update}.rb, employments/separate.rb, salaries/record.rb, result.rb
 ├── queries/           employee_search.rb, insights/{country_stats,job_title_stats,department_cost}.rb
 ├── serializers/       employee_serializer.rb, salary_serializer.rb, session_serializer.rb
 └── models/            employee, salary, user, session, country, department, job_title, exchange_rate
@@ -198,11 +207,11 @@ All under `/api`, JSON. Validation errors return `422` with `{ "errors": { "fiel
 | ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | POST / GET / DELETE | `/session`                             | Log in, current user, log out. `GET` returns the user, their `employee_id` and a list of **permissions** (e.g. `employees.read_all`, `salaries.write`, `insights.read`) |
 | GET                 | `/lookups`                             | Countries (with currency), departments, job titles, exchange rates with `as_of`                                            |
-| GET                 | `/employees`                           | Paginated list. Params: `q`, `country`, `department_id`, `job_title_id`, `status`, `sort`, `direction`, `page`, `per_page` |
+| GET                 | `/employees`                           | Paginated list. Params: `q`, `country`, `department_id`, `job_title_id`, `status` (active / separated), `sort`, `direction`, `page`, `per_page` |
 | GET                 | `/employees/export.csv`                | Same filters as the list, returns CSV (all matching rows, not one page)                                                    |
-| POST                | `/employees`                           | Create, including initial salary (stored as the first `salaries` row, effective from the hire date)                                                     |
+| POST                | `/employees`                           | Create, including the first employment (`hired_on`) and the initial salary (the first `salaries` row, effective from `hired_on`) |
 | GET / PATCH         | `/employees/:id`                       | Show / update profile fields. **Salary is not accepted here.**                                                             |
-| POST                | `/employees/:id/termination`           | Mark as terminated with a date                                                                                             |
+| POST                | `/employees/:id/separation`            | Record a separation: `separated_on`, `separation_category`, optional `separation_reason`                                  |
 | GET / POST          | `/employees/:id/salaries`              | Salary history / record a new salary with an effective date                                                                |
 | GET                 | `/insights/countries`                  | Per-country min, max, avg, median, headcount (local + USD)                                                                 |
 | GET                 | `/insights/countries/:code/job_titles` | Average salary per job title within a country                                                                              |
@@ -229,7 +238,7 @@ frontend/src/
 ├── api/              fetch client, typed endpoints, error mapping
 ├── features/
 │   ├── auth/         login page, session + permissions hook, route guard
-│   ├── employees/    list, filters, detail, form, salary history, terminate
+│   ├── employees/    list, filters, detail, form, salary history, separate
 │   ├── insights/     country stats, job-title drill-down, department cost
 │   └── me/           "My profile": own details and salary history (reuses employees/ components)
 ├── components/       shared UI (money display, page layout, empty states)
@@ -244,7 +253,7 @@ Pages: Login, Employees (list), Employee detail (profile + salary history + acti
 - Realistic salaries: base band per job title × country cost-of-living factor × random variance. Pay should look plausible per country, not uniformly random.
 - **Deterministic:** fixed random seed for both Ruby `Random` and Faker, so every run produces identical data.
 - **Fast:** `insert_all` in batches, not 10,000 model saves. Target: under ~10 seconds.
-- Some employees get extra `salaries` rows (raises) and ~5% are terminated, so history and status filters have something to show.
+- Some employees get extra `salaries` rows (raises) and ~5% are separated (mixed categories), so history and status filters have something to show.
 - **Safe to re-run:** reference data (countries, rates, departments, job titles, HR user) is upserted. Employees are only generated when the table is empty. A separate `db:seed:reset`-style task wipes and regenerates on purpose.
 
 ## 8. Testing strategy
@@ -252,7 +261,7 @@ Pages: Login, Employees (list), Employee detail (profile + salary history + acti
 | Level                  | Tool                                 | What                                                                                                       |
 | ---------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Model specs            | RSpec                                | Validations, scopes, DB constraints                                                                        |
-| Service specs          | RSpec                                | Business rules: latest `effective_on` decides the current salary, effective-date rules, currency/country match, termination rules |
+| Service specs          | RSpec                                | Business rules: latest `effective_on` decides the current salary, effective-date rules, currency/country match, separation rules |
 | Query specs            | RSpec                                | Insight numbers checked against small, hand-built datasets with known min/max/avg/median                   |
 | Policy specs           | RSpec                                | Each role × each action, and that the `employee` scope contains only the employee's own row               |
 | Request specs          | RSpec                                | Status codes, JSON shape, auth required, an employee cannot read another employee (`404`) or insights (`403`), filters, CSV export |
@@ -285,7 +294,7 @@ Rules: no tests depend on the seed; dates are frozen with `travel_to` where "tod
 | Database                 | PostgreSQL                            | SQLite                       | Native `percentile_cont` for medians, trigram search, matches production Rails practice |
 | Salary history           | `salaries` table, current = latest `effective_on` | `audited` gem; current salary copied onto `employees` | One source of truth, queryable with SQL, easy to test. No copy to keep in sync. Audit blobs are hard to aggregate. |
 | Deployment shape         | One container, SPA in Rails `public/` | Separate frontend host + API | One deploy, same origin: no CORS, simple cookie auth                                    |
-| Authentication           | Rails 8 built-in sessions, cookie     | JWT, Devise                  | Simplest secure option for a same-origin SPA. Sessions live in the DB, so logout and termination really revoke them (JWTs cannot be revoked without a denylist). Devise adds features (confirmable, lockable) not needed yet. |
+| Authentication           | Rails 8 built-in sessions, cookie     | JWT, Devise                  | Simplest secure option for a same-origin SPA. Sessions live in the DB, so logout and separation really revoke them (JWTs cannot be revoked without a denylist). Devise adds features (confirmable, lockable) not needed yet. |
 | Login identity           | `users` belongs to `employees`        | Separate users with their own name and email | The HR Manager is an employee too. One record per person; giving everyone a login is just adding `users` rows |
 | Authorization            | Pundit policies + scopes from day one | `if current_user.hr?` checks in controllers | One place per resource for "who can do what"; new roles change policies, not controllers or queries |
 | Departments / job titles | Lookup tables                         | Free-text columns            | Consistent grouping in insights, clean filters                                          |
@@ -308,6 +317,8 @@ v1 builds only what the requirements ask for, but the seams for the usual next H
 | **HR must not change their own salary** | One rule in `SalaryPolicy#create?` | Everything else |
 | **Scheduled future raises** | Drop the "not in the future" validation; add `WHERE effective_on <= CURRENT_DATE` to the view | Every reader of "current salary" |
 | **Excel / CSV import** | `Employees::Import` service that runs each row through the existing `Employees::Create` and `Salaries::Record`, in a background job (Solid Queue, built into Rails 8), with a per-row error report | Validation and business rules: reused, not duplicated |
+| **Re-hiring** a former employee | `Employments::Rehire` service and endpoint that insert a new open `employments` row; the salary rule already checks against the current `hired_on` | Employee record, employee code, login, salary history, the `current_employments` view |
+| **Full and final settlement** (FnF) | A `settlements` table linked to the `employments` row it closes (dues, leave encashment, status) | Separation recording; settlement is payroll-adjacent, so it follows a separation rather than replacing it |
 | **Full audit trail** of profile edits | An `audit_events` table written by the services (who, what, before / after) | Salary history already records who entered each salary |
 | **Single sign-on** (Google, Okta) | OmniAuth strategy that finds the user by employee email and creates the same DB session | Sessions, policies, frontend |
 | **Historical exchange rates** | Key `exchange_rates` by `(currency_code, as_of)` and convert using the rate on the date in question | Salaries stay in local currency, so no stored data needs rewriting |
