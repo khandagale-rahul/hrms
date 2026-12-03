@@ -344,10 +344,12 @@ ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
 
 CREATE TABLE public.users (
     id bigint NOT NULL,
-    email_address character varying NOT NULL,
+    employee_id bigint NOT NULL,
     password_digest character varying NOT NULL,
+    role character varying DEFAULT 'employee'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT users_role_valid CHECK (((role)::text = ANY ((ARRAY['hr_manager'::character varying, 'employee'::character varying])::text[])))
 );
 
 
@@ -620,10 +622,10 @@ CREATE INDEX index_sessions_on_user_id ON public.sessions USING btree (user_id);
 
 
 --
--- Name: index_users_on_email_address; Type: INDEX; Schema: public; Owner: -
+-- Name: index_users_on_employee_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (email_address);
+CREATE UNIQUE INDEX index_users_on_employee_id ON public.users USING btree (employee_id);
 
 
 --
@@ -680,6 +682,14 @@ ALTER TABLE ONLY public.employees
 
 ALTER TABLE ONLY public.employees
     ADD CONSTRAINT fk_rails_a0cc37789e FOREIGN KEY (country_code) REFERENCES public.countries(code);
+
+
+--
+-- Name: users fk_rails_bb0d626f7d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT fk_rails_bb0d626f7d FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 
 --

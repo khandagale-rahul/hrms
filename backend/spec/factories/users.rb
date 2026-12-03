@@ -1,6 +1,10 @@
 FactoryBot.define do
   factory :user do
-    email_address { "user@example.com" }
-    password { "password" }
+    association :employee, factory: [ :employee, :active ]
+    password { "s3cret-pass" }
+
+    trait :hr_manager do
+      role { "hr_manager" }
+    end
   end
 end
