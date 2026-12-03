@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     resource :session, only: %i[show create destroy]
+    resource :lookups, only: %i[show]
     resources :employees, only: %i[index show create update] do
       get :export, on: :collection, defaults: { format: :csv }
       resources :salaries, only: %i[index create]
