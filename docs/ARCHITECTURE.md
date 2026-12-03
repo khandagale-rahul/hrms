@@ -266,8 +266,8 @@ Rules: no tests depend on the seed; dates are frozen with `travel_to` where "tod
   - backend: Postgres service, `rubocop`, `rspec`
   - frontend: `eslint`, `tsc --noEmit`, `vitest`, `vite build`
 - **Dockerfile** (multi-stage): Node stage builds the SPA, Ruby stage copies `dist/` into `public/` and runs Rails with Puma.
-- **Hosting:** Render (one web service + managed Postgres). Migrations run on every deploy; the seed runs on deploy too and is safe to repeat (section 7). Rails' built-in `/up` endpoint is the health check.
-- **Hosting caveats:** a free web service sleeps when idle (the first request after a pause is slow), and free Postgres expires after 30 days. Use a paid tier, or re-create the database, for the review period.
+- **Hosting:** one AWS Lightsail instance (2 GB RAM or more), deployed with Kamal (Rails 8 default). kamal-proxy serves the app on our own domain with automatic Let's Encrypt TLS. PostgreSQL runs as a Kamal accessory (container with a persistent volume) on the same instance. Migrations run on every deploy; the seed runs on deploy too and is safe to repeat (section 7). Rails' built-in `/up` endpoint is the health check.
+- **Hosting trade-offs:** Postgres on the instance is cheaper and simpler than Lightsail's managed database, but backups are our job (a nightly `pg_dump`). For v1 a single instance is enough; moving to a managed database later means changing only `DATABASE_URL`.
 
 ## 10. Performance
 

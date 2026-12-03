@@ -39,7 +39,7 @@ Each milestone is several small commits. Specs come before or with the code.
 | 10 | Seed: 10,000 deterministic employees, HR + demo employee logins | todo |
 | 11 | Frontend: login, layout, employees list, detail, forms, salary history, terminate | todo |
 | 12 | Frontend: insights page, My profile | todo |
-| 13 | Dockerfile, SPA fallback route, deploy to Render | todo |
+| 13 | Dockerfile, SPA fallback route, Kamal deploy to AWS Lightsail with own domain + TLS | todo |
 | 14 | Finish: README (setup, run, test, deploy, demo link), AI_USAGE.md, performance notes, video demo | todo |
 
 ## Scaffold commands (the human runs these)
@@ -51,7 +51,7 @@ rails new backend --api -d postgresql -T --skip-git
 npm create vite@latest frontend -- --template react-ts
 ```
 
-Rails 8 also generates its own `backend/.github/` CI and Kamal files. Remove or move them during milestone 2; CI lives in the root `.github/workflows/`.
+Rails 8 also generates its own `backend/.github/` CI files. Move CI to the root `.github/workflows/` during milestone 2. The generated Kamal files stay: Kamal deploys to Lightsail in milestone 13.
 
 ## Open questions
 
