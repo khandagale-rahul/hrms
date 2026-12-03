@@ -26,6 +26,14 @@
 class User < ApplicationRecord
   ROLES = %w[hr_manager employee].freeze
 
+  # The one place that maps a role to what it may do. The UI and the API
+  # check these, never role names, so a new role is a new entry here.
+  # Every login may see its own employee record; that needs no permission.
+  PERMISSIONS = {
+    "hr_manager" => %w[employees.read_all employees.write salaries.write insights.read],
+    "employee" => []
+  }.freeze
+
   belongs_to :employee
   has_many :sessions, dependent: :destroy
 
@@ -52,5 +60,9 @@ class User < ApplicationRecord
       new(password: password)
       nil
     end
+  end
+
+  def permissions
+    PERMISSIONS.fetch(role)
   end
 end

@@ -4,6 +4,7 @@
 
 - Claude Code (CLI), with [CLAUDE.md](../CLAUDE.md) as the working agreement: test first, small steps, docs are the source of truth.
 - I run all generators and make every commit. The AI gives commands and code; I review every change.
+- One fresh Claude Code session per milestone. A short context keeps the AI focused and less likely to make things up; each session starts from [PLAN.md](PLAN.md), which records where work stands.
 
 ## How I used it
 

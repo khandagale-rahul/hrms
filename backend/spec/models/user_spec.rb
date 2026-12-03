@@ -61,6 +61,21 @@ RSpec.describe User do
     end
   end
 
+  describe "#permissions" do
+    it "gives the HR Manager full access" do
+      expect(build(:user, :hr_manager).permissions)
+        .to contain_exactly("employees.read_all", "employees.write", "salaries.write", "insights.read")
+    end
+
+    it "gives an employee no extra permissions; they can still see their own record" do
+      expect(build(:user).permissions).to be_empty
+    end
+
+    it "defines permissions for every role" do
+      expect(User::PERMISSIONS.keys).to match_array(User::ROLES)
+    end
+  end
+
   describe ".authenticate_by_email" do
     let!(:user) { create(:user, employee: create(:employee, :active, email: "asha@acme.test"), password: "s3cret-pass") }
 
