@@ -45,6 +45,7 @@ Goal: give the **HR Manager** one web application to **manage salary data** and 
 | Left out | Reason |
 |---|---|
 | **Logins for all 10,000 employees, and more roles** (line managers, HR per country, approvals) | The brief has one persona. The role and policy layer is in place, so each of these is a new rule or a data change, not a redesign (see ARCHITECTURE.md, extension points). |
+| **Password reset by email** | Needs outbound email (SMTP, deliverability) for two seeded logins. Rails' generator provides it, so adding it back is small once everyone has a login. |
 | **Employees editing their own data** | Self-service edits need approval rules HR hasn't asked for. v1 self-service is read-only. |
 | **Excel / CSV import** | Valuable for migration, but needs row-level validation, error reports and duplicate handling. It deserves its own iteration. The seed script covers demo data; CSV export covers the "I still need Excel" case. |
 | **Org-wide salary trend reports** (e.g. average raise per year) | The `salaries` table already stores the data. Building reports on it is the next step once HR confirms the need. |
