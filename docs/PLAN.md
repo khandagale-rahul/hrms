@@ -30,7 +30,7 @@ Each milestone is several small commits. Specs come before or with the code.
 | 1   | Scaffold backend (generator output committed untouched)                                                                  | done   |
 | 2   | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job                                               | done   |
 | 3   | Scaffold frontend (generator output committed untouched)                                                                 | done   |
-| 4   | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Vite `/api` proxy, CI job             | todo   |
+| 4   | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Prettier, Vite `/api` proxy, CI job   | done   |
 | 5   | Reference data: countries, exchange_rates, departments, job_titles                                                       | todo   |
 | 6   | Employees + salaries + `current_salaries` view, business rules                                                           | todo   |
 | 7   | Auth (users belong to employees, sessions, cookie) + Pundit policies and scopes                                          | todo   |

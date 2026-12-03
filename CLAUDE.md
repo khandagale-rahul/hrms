@@ -62,7 +62,7 @@ The docs are the source of truth. If a change conflicts with them, stop and ask.
 | Backend lint | `cd backend && bin/rubocop` |
 | Seed 10k employees | `cd backend && bin/rails db:seed` |
 | Frontend tests | `cd frontend && npm test` |
-| Frontend lint / types | `cd frontend && npm run lint && npm run typecheck` |
+| Frontend lint / format / types | `cd frontend && npm run lint && npm run format:check && npm run typecheck` |
 
 Run the relevant tests and linters before saying a change is done. Report failures as they are; do not skip or weaken tests to get green.
 
