@@ -1,10 +1,11 @@
 module Api
-  # Log in, current user, log out.
-  class SessionsController < ApplicationController
+  # Log in, current user, log out. Acts only on the caller's own session,
+  # so there is no record to authorize.
+  class SessionsController < BaseController
+    skip_after_action :verify_authorized
     allow_unauthenticated_access only: :create
     rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
-      render json: { errors: { base: [ "Too many login attempts. Try again in a few minutes." ] } },
-             status: :too_many_requests
+      render_error("Too many login attempts. Try again in a few minutes.", status: :too_many_requests)
     }
 
     def show
@@ -20,7 +21,7 @@ module Api
         start_new_session_for(user)
         render json: SessionSerializer.new(user).as_json, status: :created
       else
-        render json: { errors: { base: [ "Invalid email or password" ] } }, status: :unauthorized
+        render_error("Invalid email or password", status: :unauthorized)
       end
     end
 
