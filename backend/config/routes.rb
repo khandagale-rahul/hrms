@@ -1,7 +1,9 @@
 Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     resource :session, only: %i[show create destroy]
-    resources :employees, only: %i[show create]
+    resources :employees, only: %i[show create] do
+      resources :salaries, only: %i[index create]
+    end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

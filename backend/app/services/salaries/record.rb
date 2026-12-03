@@ -3,9 +3,11 @@ module Salaries
   # correction. Always a new row; the latest effective_on becomes current.
   # The currency is the employee's country currency, never user input.
   class Record
-    def initialize(employee, attributes)
+    # actor: the User entering the salary, recorded as its changed_by.
+    def initialize(employee, attributes, actor:)
       @employee = employee
       @attributes = attributes.to_h.symbolize_keys
+      @actor = actor
     end
 
     def call
@@ -13,7 +15,8 @@ module Salaries
         employee: @employee,
         amount: @attributes[:amount],
         currency: @employee.country.currency_code,
-        effective_on: @attributes[:effective_on]
+        effective_on: @attributes[:effective_on],
+        changed_by: @actor
       )
 
       if salary.save

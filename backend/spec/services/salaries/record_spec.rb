@@ -5,11 +5,12 @@ RSpec.describe Salaries::Record do
 
   let(:india) { create(:country, exchange_rate: create(:exchange_rate, currency_code: "INR")) }
   let(:employee) { create(:employee, :active, country: india, hired_on: Date.new(2024, 1, 15)) }
+  let(:actor) { create(:user, :hr_manager) }
 
   before { create(:salary, employee: employee, amount: "1500000.00", effective_on: Date.new(2024, 1, 15)) }
 
   def call(attributes)
-    described_class.new(employee, attributes).call
+    described_class.new(employee, attributes, actor: actor).call
   end
 
   context "with valid attributes" do
@@ -20,6 +21,12 @@ RSpec.describe Salaries::Record do
       expect(result.record).to be_persisted
       expect(result.record).to have_attributes(amount: BigDecimal("1800000.00"), currency: "INR",
                                                effective_on: Date.new(2025, 4, 1))
+    end
+
+    it "records the actor as the one who entered it" do
+      result = call(amount: "1800000.00", effective_on: "2025-04-01")
+
+      expect(result.record.changed_by).to eq(actor)
     end
 
     it "makes the newest salary the current one" do
