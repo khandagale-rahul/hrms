@@ -41,4 +41,14 @@ RSpec.describe Department do
         .to raise_error(ActiveRecord::RecordNotUnique)
     end
   end
+
+  describe "employees" do
+    it "cannot be destroyed while it still has employees" do
+      record = create(:department)
+      create(:employee, department: record)
+
+      expect(record.destroy).to be(false)
+      expect(record.errors[:base]).to include("Cannot delete record because dependent employees exist")
+    end
+  end
 end

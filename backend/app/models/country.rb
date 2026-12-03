@@ -26,6 +26,7 @@ class Country < ApplicationRecord
   self.primary_key = "code"
 
   belongs_to :exchange_rate, foreign_key: :currency_code, inverse_of: :countries
+  has_many :employees, foreign_key: :country_code, inverse_of: :country, dependent: :restrict_with_error
 
   normalizes :code, with: ->(code) { code.strip.upcase }
   normalizes :name, with: ->(name) { name.squish }

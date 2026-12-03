@@ -105,4 +105,14 @@ RSpec.describe Country do
       expect { rate.delete }.to raise_error(ActiveRecord::InvalidForeignKey)
     end
   end
+
+  describe "employees" do
+    it "cannot be destroyed while it still has employees" do
+      record = create(:country)
+      create(:employee, country: record)
+
+      expect(record.destroy).to be(false)
+      expect(record.errors[:base]).to include("Cannot delete record because dependent employees exist")
+    end
+  end
 end

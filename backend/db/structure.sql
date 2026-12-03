@@ -86,6 +86,62 @@ ALTER SEQUENCE public.departments_id_seq OWNED BY public.departments.id;
 
 
 --
+-- Name: employees; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.employees (
+    id bigint NOT NULL,
+    employee_code character varying NOT NULL,
+    full_name character varying NOT NULL,
+    email character varying NOT NULL,
+    country_code character varying(2) NOT NULL,
+    department_id bigint NOT NULL,
+    job_title_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT employees_employee_code_format CHECK (((employee_code)::text ~ '^EMP-[0-9]{5}$'::text))
+);
+
+
+--
+-- Name: employee_code_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.employee_code_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: employee_code_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.employee_code_seq OWNED BY public.employees.employee_code;
+
+
+--
+-- Name: employees_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.employees_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: employees_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.employees_id_seq OWNED BY public.employees.id;
+
+
+--
 -- Name: exchange_rates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -149,6 +205,20 @@ ALTER TABLE ONLY public.departments ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: employees id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees ALTER COLUMN id SET DEFAULT nextval('public.employees_id_seq'::regclass);
+
+
+--
+-- Name: employees employee_code; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees ALTER COLUMN employee_code SET DEFAULT ('EMP-'::text || lpad((nextval('public.employee_code_seq'::regclass))::text, 5, '0'::text));
+
+
+--
 -- Name: job_titles id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -177,6 +247,14 @@ ALTER TABLE ONLY public.countries
 
 ALTER TABLE ONLY public.departments
     ADD CONSTRAINT departments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: employees employees_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT employees_pkey PRIMARY KEY (id);
 
 
 --
@@ -225,10 +303,60 @@ CREATE UNIQUE INDEX index_departments_on_lower_name ON public.departments USING 
 
 
 --
+-- Name: index_employees_on_country_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_country_code ON public.employees USING btree (country_code);
+
+
+--
+-- Name: index_employees_on_department_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_department_id ON public.employees USING btree (department_id);
+
+
+--
+-- Name: index_employees_on_employee_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employees_on_employee_code ON public.employees USING btree (employee_code);
+
+
+--
+-- Name: index_employees_on_full_name_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_full_name_trgm ON public.employees USING gin (full_name public.gin_trgm_ops);
+
+
+--
+-- Name: index_employees_on_job_title_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_job_title_id ON public.employees USING btree (job_title_id);
+
+
+--
+-- Name: index_employees_on_lower_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employees_on_lower_email ON public.employees USING btree (lower((email)::text));
+
+
+--
 -- Name: index_job_titles_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_job_titles_on_lower_name ON public.job_titles USING btree (lower((name)::text));
+
+
+--
+-- Name: employees fk_rails_0025f65a97; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT fk_rails_0025f65a97 FOREIGN KEY (department_id) REFERENCES public.departments(id);
 
 
 --
@@ -240,12 +368,29 @@ ALTER TABLE ONLY public.countries
 
 
 --
+-- Name: employees fk_rails_95427cb122; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT fk_rails_95427cb122 FOREIGN KEY (job_title_id) REFERENCES public.job_titles(id);
+
+
+--
+-- Name: employees fk_rails_a0cc37789e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT fk_rails_a0cc37789e FOREIGN KEY (country_code) REFERENCES public.countries(code);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203170000'),
 ('20261203160000'),
 ('20261203150000'),
 ('20261203140000'),
