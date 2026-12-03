@@ -292,6 +292,7 @@ Rules: no tests depend on the seed; dates are frozen with `travel_to` where "tod
 | Frontend framework       | Vite + React                          | Next.js                      | No SSR/SEO need; static build fits the single-container deploy                          |
 | Server state             | TanStack Query                        | Redux, plain `useEffect`     | Caching and invalidation without hand-written boilerplate                               |
 | Future-dated raises      | Not allowed in v1                     | Scheduled changes + job      | "Current = latest `effective_on`" stays true without filtering by today's date or a background job |
+| Schema dump format       | `db/structure.sql` (primary DB only)  | `schema.rb`; `scenic` gem    | `schema.rb` cannot store the `current_salaries` view. The SQL dump is built into Rails, so no extra gem. Solid Cache/Queue/Cable keep their `schema.rb` files |
 
 ## 12. Extension points
 
