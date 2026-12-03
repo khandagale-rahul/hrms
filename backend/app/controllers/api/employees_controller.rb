@@ -1,5 +1,21 @@
 module Api
   class EmployeesController < BaseController
+    include Pagy::Method
+
+    PER_PAGE = 25
+    MAX_PER_PAGE = 100
+
+    # Filtered, sorted and paged. A page past the last one is empty.
+    def index
+      authorize Employee
+
+      employees = EmployeeSearch.new(policy_scope(Employee), search_params).call
+        .preload(:country, :department, :job_title, :current_employment)
+      pagy, page = pagy(:offset, employees, limit: PER_PAGE, client_limit: MAX_PER_PAGE, limit_key: "per_page")
+
+      render json: EmployeeListSerializer.new(page, pagy).as_json
+    end
+
     def show
       employee = find_employee
       authorize employee
@@ -37,6 +53,11 @@ module Api
       policy_scope(Employee)
         .includes(:country, :department, :job_title, :current_employment)
         .find(params[:id])
+    end
+
+    # page and per_page are read by pagy.
+    def search_params
+      params.permit(:q, :country, :department_id, :job_title_id, :status, :sort, :direction, :page, :per_page)
     end
 
     # The body is { employee: { ... } }. Rails' JSON param wrapping only wraps

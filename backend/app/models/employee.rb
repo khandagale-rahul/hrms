@@ -14,12 +14,13 @@
 #
 # Indexes
 #
-#  index_employees_on_country_code    (country_code)
-#  index_employees_on_department_id   (department_id)
-#  index_employees_on_employee_code   (employee_code) UNIQUE
-#  index_employees_on_full_name_trgm  (full_name gin_trgm_ops) USING gin
-#  index_employees_on_job_title_id    (job_title_id)
-#  index_employees_on_lower_email     (lower((email)::text)) UNIQUE
+#  index_employees_on_country_code      (country_code)
+#  index_employees_on_department_id     (department_id)
+#  index_employees_on_employee_code     (employee_code) UNIQUE
+#  index_employees_on_full_name_and_id  (full_name,id)
+#  index_employees_on_full_name_trgm    (full_name gin_trgm_ops) USING gin
+#  index_employees_on_job_title_id      (job_title_id)
+#  index_employees_on_lower_email       (lower((email)::text)) UNIQUE
 #
 # Foreign Keys
 #

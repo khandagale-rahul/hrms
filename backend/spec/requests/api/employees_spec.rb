@@ -9,6 +9,76 @@ RSpec.describe "Employees API", type: :request do
     response.parsed_body
   end
 
+  describe "GET /api/employees" do
+    let(:india) do
+      create(:country, code: "IN", name: "India",
+                       exchange_rate: create(:exchange_rate, currency_code: "INR", usd_per_unit: "0.012"))
+    end
+    let!(:asha) do
+      create(:employee, :active, full_name: "Asha Rao", email: "asha@acme.test", country: india,
+                                 hired_on: Date.new(2024, 1, 15))
+    end
+
+    before { create(:salary, employee: asha, amount: "1800000.00", effective_on: Date.new(2024, 1, 15)) }
+
+    it "returns a page of employees with their current salary and the paging details" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees", params: { q: "Asha" }
+
+      expect(response).to have_http_status(:ok)
+      expect(json["employees"].sole).to include(
+        "id" => asha.id,
+        "full_name" => "Asha Rao",
+        "country" => { "code" => "IN", "name" => "India", "currency_code" => "INR" },
+        "status" => "active",
+        "salary" => { "amount" => "1800000.00", "currency" => "INR", "amount_usd" => "21600.00" }
+      )
+      expect(json["meta"]).to eq("page" => 1, "per_page" => 25, "total_count" => 1, "total_pages" => 1)
+    end
+
+    it "pages through the results" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees", params: { sort: "name", page: 2, per_page: 1 }
+
+      # Asha, then the HR Manager's own employee record.
+      expect(json["employees"].map { |row| row["id"] }).to eq([ hr_manager.employee_id ])
+      expect(json["meta"]).to include("page" => 2, "per_page" => 1, "total_count" => 2, "total_pages" => 2)
+    end
+
+    it "caps the page size at 100" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees", params: { per_page: 1000 }
+
+      expect(json["meta"]["per_page"]).to eq(100)
+    end
+
+    it "returns an empty page past the last one" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees", params: { page: 99 }
+
+      expect(response).to have_http_status(:ok)
+      expect(json["employees"]).to be_empty
+    end
+
+    it "returns 403 to a login without employees.read_all" do
+      sign_in_as(create(:user))
+
+      get "/api/employees"
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "returns 401 without a login" do
+      get "/api/employees"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   describe "POST /api/employees" do
     let(:india) { create(:country, code: "IN", exchange_rate: create(:exchange_rate, currency_code: "INR")) }
     let(:attributes) do

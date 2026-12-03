@@ -1,6 +1,10 @@
 # Who may do what with employee records. The scope is the one place that
 # decides which employees a login can see; other policies build on it.
 class EmployeePolicy < ApplicationPolicy
+  def index?
+    can?("employees.read_all")
+  end
+
   def show?
     can?("employees.read_all") || own_record?
   end

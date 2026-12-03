@@ -5,6 +5,10 @@ class SalarySerializer
     { salaries: salaries.map { |salary| new(salary).attributes } }
   end
 
+  def self.format_amount(amount)
+    ActiveSupport::NumberHelper.number_to_rounded(amount, precision: 2)
+  end
+
   def initialize(salary)
     @salary = salary
   end
@@ -16,7 +20,7 @@ class SalarySerializer
   def attributes
     {
       id: @salary.id,
-      amount: ActiveSupport::NumberHelper.number_to_rounded(@salary.amount, precision: 2),
+      amount: self.class.format_amount(@salary.amount),
       currency: @salary.currency,
       effective_on: @salary.effective_on,
       # Empty for rows created outside the app (the seed).

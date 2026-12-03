@@ -560,6 +560,13 @@ CREATE UNIQUE INDEX index_employees_on_employee_code ON public.employees USING b
 
 
 --
+-- Name: index_employees_on_full_name_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_full_name_and_id ON public.employees USING btree (full_name, id);
+
+
+--
 -- Name: index_employees_on_full_name_trgm; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -723,6 +730,7 @@ ALTER TABLE ONLY public.salaries
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203210004'),
 ('20261203210003'),
 ('20261203210002'),
 ('20261203210001'),

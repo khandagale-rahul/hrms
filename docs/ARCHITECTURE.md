@@ -128,7 +128,7 @@ Design notes:
 - **`salaries` is the single source of truth for pay.** Each row is "from `effective_on`, this employee is paid `amount` in `currency`". The **current salary is the row with the latest `effective_on`**. There is no copy on `employees`, so the two can never disagree. Rows are never updated or deleted: a correction is a new row.
 - **A `current_salaries` database view** (`SELECT DISTINCT ON (employee_id) ... ORDER BY employee_id, effective_on DESC`) gives one row per employee. The list, sort, export and insights queries join this view, so "which salary is current" is defined in exactly one place.
 - **Currency lives on each salary row**, validated against the employee's country currency at the time it is recorded. If an employee moves country, the new salary is recorded in the new currency and the history keeps the old ones.
-- **Money is `decimal`**, never float. Conversion to USD happens only in insight queries and display.
+- **Money is `decimal`**, never float. Conversion to USD happens only in insight queries, display and the employees list's salary sort (so salaries in different currencies compare fairly).
 - **Constraints live in the database too:** NOT NULL, unique indexes, foreign keys, and `CHECK (amount > 0)`. Model validations give friendly messages; the database guarantees integrity.
 
 Indexes: unique `users.employee_id`, `country_code`, `department_id`, `job_title_id`, unique `employee_code`, unique `lower(email)`, unique `(employee_id, effective_on)` on `salaries` and unique `(employee_id, hired_on)` on `employments` (each also serves its view), a partial unique index on `employments(employee_id) WHERE separated_on IS NULL` (at most one open employment), and a `pg_trgm` GIN index on `full_name` for fast "contains" search.
@@ -283,7 +283,7 @@ Rules: no tests depend on the seed; dates are frozen with `travel_to` where "tod
 10,000 rows is small for PostgreSQL. The risks are N+1 queries and doing aggregation in Ruby, not data volume.
 
 - Aggregations in SQL. Lists `includes` their lookup associations to avoid N+1 queries.
-- Indexes as listed in section 3. Trigram index for name search.
+- Indexes as listed in section 3. Trigram index for name search, a btree index on `(full_name, id)` for sorting by name. The salary sort orders by a USD value computed across a join, which no index can serve; over 10,000 rows that sort is cheap.
 - Pagination capped at 100 rows per page.
 - No caching layer in v1. Measure first; insight queries over 10k rows are expected to take a few milliseconds.
 
