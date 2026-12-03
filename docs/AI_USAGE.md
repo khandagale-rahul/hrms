@@ -16,6 +16,7 @@
 - **Salary history:** AI proposed a `salary_changes` table with `previous_amount` / `new_amount`. Changed to a plain `salaries` table; the latest `effective_on` is the current salary.
 - **Logins:** AI designed logins for HR only. Changed so users belong to employees, so every employee can log in later without schema changes.
 - **Commit plan:** AI suggested copying files to stage earlier doc versions. Dropped it for a simple history.
+- **Ruby version:** AI "corrected" `.ruby-version` from 4.0.10 to 4.0.1 because that was the locally installed Ruby, assuming a generator bug. 4.0.10 is the latest release, so I kept it and upgraded my local Ruby instead.
 
 ## What I did not delegate
 

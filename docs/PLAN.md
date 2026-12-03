@@ -18,7 +18,7 @@ What reviewers look for: clear thinking, thoughtful architecture, clean code, me
 
 ## Toolchain (local)
 
-Ruby 4.0.1 · Rails 8.1.4 · Node 26 · npm 11 · PostgreSQL 19 · Docker 29
+Ruby 4.0.10 · Rails 8.1.4 · Node 26 · npm 11 · PostgreSQL 19 · Docker 29
 
 ## Milestones
 
@@ -28,7 +28,7 @@ Each milestone is several small commits. Specs come before or with the code.
 | --- | --- | --- |
 | 0 | Docs: requirements, clarifications, architecture, CLAUDE.md, .gitignore | done |
 | 1 | Scaffold backend (generator output committed untouched) | todo |
-| 2 | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job | todo |
+| 2 | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job | done |
 | 3 | Scaffold frontend (generator output committed untouched) | todo |
 | 4 | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Vite `/api` proxy, CI job | todo |
 | 5 | Reference data: countries, exchange_rates, departments, job_titles | todo |

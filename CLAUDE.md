@@ -68,7 +68,7 @@ Run the relevant tests and linters before saying a change is done. Report failur
 
 ## Local toolchain
 
-Ruby 4.0.1, Rails 8.1.4, Node 26, PostgreSQL 19, Docker. Use features these versions support; don't downgrade.
+Ruby 4.0.10, Rails 8.1.4, Node 26, PostgreSQL 19, Docker. Use features these versions support; don't downgrade.
 
 ## AI usage log
 
