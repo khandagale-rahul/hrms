@@ -1,0 +1,26 @@
+# AI Usage
+
+## Tools and setup
+
+- Claude Code (CLI), with [CLAUDE.md](../CLAUDE.md) as the working agreement: test first, small steps, docs are the source of truth.
+- I run all generators and make every commit. The AI gives commands and code; I review every change.
+
+## How I used it
+
+- **Requirements:** I wrote the first draft and clarifying questions; AI helped refine them.
+- **Architecture:** AI drafted ARCHITECTURE.md; I reviewed and changed the data model.
+- **Backend setup:** AI suggested gems and test config, writing a failing spec before each change.
+
+## Corrections
+
+- **Salary history:** AI proposed a `salary_changes` table with `previous_amount` / `new_amount`. Changed to a plain `salaries` table; the latest `effective_on` is the current salary.
+- **Logins:** AI designed logins for HR only. Changed so users belong to employees, so every employee can log in later without schema changes.
+- **Commit plan:** AI suggested copying files to stage earlier doc versions. Dropped it for a simple history.
+
+## What I did not delegate
+
+Requirements draft, tech stack and deploy choices, generators, commits, secrets, final review.
+
+## Prompt log
+
+Selected prompts: [ai-prompts/PROMPT_LOG.md](ai-prompts/PROMPT_LOG.md).
