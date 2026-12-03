@@ -1,3 +1,19 @@
+# == Schema Information
+#
+# Table name: exchange_rates
+#
+#  as_of         :date             not null
+#  currency_code :string(3)        not null, primary key
+#  usd_per_unit  :decimal(18, 8)   not null
+#  created_at    :datetime         not null
+#  updated_at    :datetime         not null
+#
+# Check Constraints
+#
+#  exchange_rates_currency_code_format   (currency_code::text ~ '^[A-Z]{3}$'::text)
+#  exchange_rates_usd_is_one             (currency_code::text <> 'USD'::text OR usd_per_unit = 1::numeric)
+#  exchange_rates_usd_per_unit_positive  (usd_per_unit > 0::numeric)
+#
 # How many US dollars one unit of a currency is worth, as of a fixed date.
 # Salaries stay in local currency; this is used only to compare them in USD.
 class ExchangeRate < ApplicationRecord

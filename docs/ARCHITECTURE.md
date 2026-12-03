@@ -188,7 +188,7 @@ backend/app/
 └── models/            employee, salary, user, session, country, department, job_title, exchange_rate
 ```
 
-**Gems kept to a minimum:** `pundit` (authorization), `pagy` (pagination), `faker` (seed only), `rspec-rails`, `factory_bot_rails`, `rubocop-rails-omakase`.
+**Gems kept to a minimum:** `pundit` (authorization), `pagy` (pagination), `faker` (seed only), `annotaterb` (development only: column summary at the top of each model, since `structure.sql` is hard to scan), `rspec-rails`, `factory_bot_rails`, `rubocop-rails-omakase`.
 
 ## 5. API
 
