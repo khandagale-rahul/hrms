@@ -29,7 +29,7 @@ Each milestone is several small commits. Specs come before or with the code.
 | 0   | Docs: requirements, clarifications, architecture, CLAUDE.md, .gitignore                                                  | done   |
 | 1   | Scaffold backend (generator output committed untouched)                                                                  | done   |
 | 2   | Backend setup: RSpec, FactoryBot, RuboCop, Pundit, pagy, `pg_trgm`, CI job                                               | done   |
-| 3   | Scaffold frontend (generator output committed untouched)                                                                 | todo   |
+| 3   | Scaffold frontend (generator output committed untouched)                                                                 | done   |
 | 4   | Frontend setup: Mantine, TanStack Query, React Router, Vitest + RTL + MSW, ESLint, Vite `/api` proxy, CI job             | todo   |
 | 5   | Reference data: countries, exchange_rates, departments, job_titles                                                       | todo   |
 | 6   | Employees + salaries + `current_salaries` view, business rules                                                           | todo   |
