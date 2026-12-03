@@ -1,0 +1,29 @@
+module Salaries
+  # Records a new salary for an employee: a raise, a cut or a backdated
+  # correction. Always a new row; the latest effective_on becomes current.
+  # The currency is the employee's country currency, never user input.
+  class Record
+    def initialize(employee, attributes)
+      @employee = employee
+      @attributes = attributes.to_h.symbolize_keys
+    end
+
+    def call
+      salary = Salary.new(
+        employee: @employee,
+        amount: @attributes[:amount],
+        currency: @employee.country.currency_code,
+        effective_on: @attributes[:effective_on]
+      )
+
+      if salary.save
+        Result.success(salary)
+      else
+        Result.failure(salary.errors, record: salary)
+      end
+    rescue ActiveRecord::RecordNotUnique
+      # Another request saved a salary for the same date after our check.
+      Result.failure({ effective_on: [ "already has a salary on this date" ] })
+    end
+  end
+end
