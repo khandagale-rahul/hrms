@@ -42,6 +42,7 @@ class Employee < ApplicationRecord
   belongs_to :job_title
   has_many :employments, inverse_of: :employee, dependent: :restrict_with_error
   has_one :current_employment, inverse_of: :employee # read-only view, see CurrentEmployment
+  has_many :salaries, inverse_of: :employee, dependent: :restrict_with_error
 
   # Active and separated are decided only by the current_employments view.
   scope :active, -> { joins(:current_employment).where(current_employments: { separated_on: nil }) }

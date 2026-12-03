@@ -245,6 +245,42 @@ ALTER SEQUENCE public.job_titles_id_seq OWNED BY public.job_titles.id;
 
 
 --
+-- Name: salaries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.salaries (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    amount numeric(14,2) NOT NULL,
+    currency character varying(3) NOT NULL,
+    effective_on date NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT salaries_amount_positive CHECK ((amount > (0)::numeric)),
+    CONSTRAINT salaries_currency_format CHECK (((currency)::text ~ '^[A-Z]{3}$'::text))
+);
+
+
+--
+-- Name: salaries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.salaries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: salaries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.salaries_id_seq OWNED BY public.salaries.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -286,6 +322,13 @@ ALTER TABLE ONLY public.employments ALTER COLUMN id SET DEFAULT nextval('public.
 --
 
 ALTER TABLE ONLY public.job_titles ALTER COLUMN id SET DEFAULT nextval('public.job_titles_id_seq'::regclass);
+
+
+--
+-- Name: salaries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salaries ALTER COLUMN id SET DEFAULT nextval('public.salaries_id_seq'::regclass);
 
 
 --
@@ -342,6 +385,14 @@ ALTER TABLE ONLY public.exchange_rates
 
 ALTER TABLE ONLY public.job_titles
     ADD CONSTRAINT job_titles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: salaries salaries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salaries
+    ADD CONSTRAINT salaries_pkey PRIMARY KEY (id);
 
 
 --
@@ -437,6 +488,20 @@ CREATE UNIQUE INDEX index_job_titles_on_lower_name ON public.job_titles USING bt
 
 
 --
+-- Name: index_salaries_on_currency; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salaries_on_currency ON public.salaries USING btree (currency);
+
+
+--
+-- Name: index_salaries_on_employee_id_and_effective_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_salaries_on_employee_id_and_effective_on ON public.salaries USING btree (employee_id, effective_on);
+
+
+--
 -- Name: employees fk_rails_0025f65a97; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -450,6 +515,14 @@ ALTER TABLE ONLY public.employees
 
 ALTER TABLE ONLY public.employments
     ADD CONSTRAINT fk_rails_2a715e227c FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
+-- Name: salaries fk_rails_4c1987b876; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salaries
+    ADD CONSTRAINT fk_rails_4c1987b876 FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 
 --
@@ -477,12 +550,21 @@ ALTER TABLE ONLY public.employees
 
 
 --
+-- Name: salaries fk_rails_c14c4b8323; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salaries
+    ADD CONSTRAINT fk_rails_c14c4b8323 FOREIGN KEY (currency) REFERENCES public.exchange_rates(currency_code);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203200000'),
 ('20261203190000'),
 ('20261203180000'),
 ('20261203170000'),

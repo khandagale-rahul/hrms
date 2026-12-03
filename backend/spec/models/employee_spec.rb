@@ -182,4 +182,15 @@ RSpec.describe Employee do
       expect(create(:employee)).not_to be_active
     end
   end
+
+  describe "salaries" do
+    it "cannot be destroyed while it still has salaries" do
+      employee = create(:salary).employee
+      Employment.where(employee:).delete_all
+      employee.reload
+
+      expect(employee.destroy).to be(false)
+      expect(employee.errors[:base]).to include("Cannot delete record because dependent salaries exist")
+    end
+  end
 end
