@@ -9,6 +9,10 @@ class EmployeePolicy < ApplicationPolicy
     can?("employees.write")
   end
 
+  def update?
+    can?("employees.write")
+  end
+
   class Scope < ApplicationPolicy::Scope
     def resolve
       if user.can?("employees.read_all")

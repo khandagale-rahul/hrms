@@ -171,4 +171,65 @@ RSpec.describe "Employees API", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
+  describe "PATCH /api/employees/:id" do
+    let(:employee) { create(:employee, :active, full_name: "Asha Rao", email: "asha@acme.test") }
+
+    def update_employee(attributes, for_employee: employee)
+      patch "/api/employees/#{for_employee.id}", params: { employee: attributes }, as: :json
+    end
+
+    it "updates the profile and returns it" do
+      department = create(:department, name: "Finance")
+      sign_in_as(hr_manager)
+
+      update_employee({ full_name: "Asha R. Rao", department_id: department.id })
+
+      expect(response).to have_http_status(:ok)
+      expect(json["employee"]).to include("full_name" => "Asha R. Rao",
+                                          "department" => { "id" => department.id, "name" => "Finance" })
+    end
+
+    it "ignores a salary sent with the profile" do
+      create(:salary, employee: employee, amount: "75000.00")
+      sign_in_as(hr_manager)
+
+      update_employee({ full_name: "Asha R. Rao", salary_amount: "1" })
+
+      expect(response).to have_http_status(:ok)
+      expect(employee.reload.current_salary.amount).to eq(BigDecimal("75000.00"))
+    end
+
+    it "returns 422 with errors keyed by field" do
+      sign_in_as(hr_manager)
+
+      update_employee({ full_name: "", department_id: 0 })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json["errors"].keys).to contain_exactly("full_name", "department_id")
+    end
+
+    it "returns 403 to an employee login for its own record and changes nothing" do
+      sign_in_as(create(:user, employee: employee))
+
+      update_employee({ full_name: "Someone Else" })
+
+      expect(response).to have_http_status(:forbidden)
+      expect(employee.reload.full_name).to eq("Asha Rao")
+    end
+
+    it "returns 404 to an employee login for someone else's record" do
+      sign_in_as(create(:user))
+
+      update_employee({ full_name: "Someone Else" })
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "returns 401 without a login" do
+      update_employee({ full_name: "Someone Else" })
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end

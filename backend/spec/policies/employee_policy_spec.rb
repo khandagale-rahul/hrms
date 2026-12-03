@@ -13,6 +13,18 @@ RSpec.describe EmployeePolicy do
     end
   end
 
+  permissions :update? do
+    it "lets a login with employees.write edit employees" do
+      expect(subject).to permit(build_stubbed(:user, :hr_manager), build_stubbed(:employee))
+    end
+
+    it "refuses a login without employees.write, even for its own record" do
+      employee = build_stubbed(:employee)
+
+      expect(subject).not_to permit(build_stubbed(:user, employee: employee), employee)
+    end
+  end
+
   permissions :show? do
     let(:employee) { build_stubbed(:employee) }
 
