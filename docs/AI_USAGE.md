@@ -20,6 +20,7 @@
 - **Ruby version:** AI "corrected" `.ruby-version` from 4.0.10 to 4.0.1 because that was the locally installed Ruby, assuming a generator bug. 4.0.10 is the latest release, so I kept it and upgraded my local Ruby instead.
 - **Leavers:** AI modelled leaving as `status` (active / terminated) on `employees`. I asked for separation categories (resigned, deceased, absconded, ...) and support for rejoining. Changed to an `employments` table: one row per period of employment, with the separation on it; the employee record and login stay the same across periods.
 - **Create employee service:** I spotted that a failed write inside the transaction would surface as a 500. Changed so it rolls back and returns field errors (422), including a duplicate email saved by a concurrent request.
+- **Policies ahead of features:** AI wrote all three Pundit policies, then a `User#can?` helper, before any endpoint used them. I decided each policy lands with the endpoint that needs it, like the services, so every rule is tested through a real feature and nothing sits unused.
 
 ## What I did not delegate
 
