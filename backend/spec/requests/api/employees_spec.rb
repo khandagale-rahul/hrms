@@ -79,6 +79,56 @@ RSpec.describe "Employees API", type: :request do
     end
   end
 
+  describe "GET /api/employees/export.csv" do
+    let!(:asha) { create(:employee, :active, full_name: "Asha Rao", country: create(:country, code: "IN")) }
+    let!(:bob) { create(:employee, :active, full_name: "Bob Stone", country: create(:country, code: "US")) }
+
+    def exported_names
+      CSV.parse(response.body.delete_prefix(EmployeeCsvSerializer::BOM), headers: true).map { |row| row["Full name"] }
+    end
+
+    it "downloads the employees as a dated CSV file" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees/export.csv"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/csv")
+      expect(response.headers["Content-Disposition"]).to include('attachment; filename="employees-2026-03-10.csv"')
+    end
+
+    it "applies the list's search, filters and sort" do
+      sign_in_as(hr_manager)
+
+      get "/api/employees/export.csv", params: { country: "IN", sort: "name" }
+
+      expect(exported_names).to eq([ "Asha Rao" ])
+    end
+
+    it "exports every matching row, not one page" do
+      create(:employee, :active, full_name: "Chen Li", country: asha.country)
+      sign_in_as(hr_manager)
+
+      get "/api/employees/export.csv", params: { country: "IN", per_page: 1, page: 1 }
+
+      expect(exported_names).to contain_exactly("Asha Rao", "Chen Li")
+    end
+
+    it "returns 403 to a login without employees.read_all" do
+      sign_in_as(create(:user))
+
+      get "/api/employees/export.csv"
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it "returns 401 without a login" do
+      get "/api/employees/export.csv"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
   describe "POST /api/employees" do
     let(:india) { create(:country, code: "IN", exchange_rate: create(:exchange_rate, currency_code: "INR")) }
     let(:attributes) do

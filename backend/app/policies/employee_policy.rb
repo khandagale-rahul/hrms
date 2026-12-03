@@ -5,6 +5,10 @@ class EmployeePolicy < ApplicationPolicy
     can?("employees.read_all")
   end
 
+  def export?
+    can?("employees.read_all")
+  end
+
   def show?
     can?("employees.read_all") || own_record?
   end

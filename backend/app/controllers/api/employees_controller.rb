@@ -9,11 +9,18 @@ module Api
     def index
       authorize Employee
 
-      employees = EmployeeSearch.new(policy_scope(Employee), search_params).call
-        .preload(:country, :department, :job_title, :current_employment)
-      pagy, page = pagy(:offset, employees, limit: PER_PAGE, client_limit: MAX_PER_PAGE, limit_key: "per_page")
+      pagy, page = pagy(:offset, search, limit: PER_PAGE, client_limit: MAX_PER_PAGE, limit_key: "per_page")
 
       render json: EmployeeListSerializer.new(page, pagy).as_json
+    end
+
+    # The list's search, filters and sort, every matching row (not one page).
+    def export
+      authorize Employee
+
+      send_data EmployeeCsvSerializer.new(search).to_csv,
+                filename: "employees-#{Date.current.iso8601}.csv",
+                type: :csv
     end
 
     def show
@@ -55,7 +62,12 @@ module Api
         .find(params[:id])
     end
 
-    # page and per_page are read by pagy.
+    def search
+      EmployeeSearch.new(policy_scope(Employee), search_params).call
+        .preload(:country, :department, :job_title, :current_employment)
+    end
+
+    # page and per_page are read by pagy; the export ignores them.
     def search_params
       params.permit(:q, :country, :department_id, :job_title_id, :status, :sort, :direction, :page, :per_page)
     end

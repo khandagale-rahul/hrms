@@ -13,6 +13,16 @@ RSpec.describe EmployeePolicy do
     end
   end
 
+  permissions :export? do
+    it "lets a login with employees.read_all export employees" do
+      expect(subject).to permit(build_stubbed(:user, :hr_manager), Employee)
+    end
+
+    it "refuses a login without employees.read_all" do
+      expect(subject).not_to permit(build_stubbed(:user), Employee)
+    end
+  end
+
   permissions :create? do
     it "lets a login with employees.write create employees" do
       expect(subject).to permit(build(:user, :hr_manager), Employee)
