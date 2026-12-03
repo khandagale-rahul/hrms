@@ -10,9 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_114433) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
 
+  create_table "exchange_rates", primary_key: "currency_code", id: { type: :string, limit: 3 }, force: :cascade do |t|
+    t.decimal "usd_per_unit", precision: 18, scale: 8, null: false
+    t.date "as_of", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "currency_code::text <> 'USD'::text OR usd_per_unit = 1::numeric", name: "exchange_rates_usd_is_one"
+    t.check_constraint "currency_code::text ~ '^[A-Z]{3}$'::text", name: "exchange_rates_currency_code_format"
+    t.check_constraint "usd_per_unit > 0::numeric", name: "exchange_rates_usd_per_unit_positive"
+  end
 end
