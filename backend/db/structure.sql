@@ -142,6 +142,45 @@ ALTER SEQUENCE public.employees_id_seq OWNED BY public.employees.id;
 
 
 --
+-- Name: employments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.employments (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    hired_on date NOT NULL,
+    separated_on date,
+    separation_category character varying,
+    separation_reason text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT employments_separated_on_after_hired_on CHECK ((separated_on >= hired_on)),
+    CONSTRAINT employments_separation_category_valid CHECK (((separation_category)::text = ANY ((ARRAY['resigned'::character varying, 'terminated'::character varying, 'retired'::character varying, 'deceased'::character varying, 'absconded'::character varying])::text[]))),
+    CONSTRAINT employments_separation_date_and_category_together CHECK (((separated_on IS NULL) = (separation_category IS NULL))),
+    CONSTRAINT employments_separation_reason_only_when_separated CHECK (((separation_reason IS NULL) OR (separated_on IS NOT NULL)))
+);
+
+
+--
+-- Name: employments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.employments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: employments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.employments_id_seq OWNED BY public.employments.id;
+
+
+--
 -- Name: exchange_rates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -219,6 +258,13 @@ ALTER TABLE ONLY public.employees ALTER COLUMN employee_code SET DEFAULT ('EMP-'
 
 
 --
+-- Name: employments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employments ALTER COLUMN id SET DEFAULT nextval('public.employments_id_seq'::regclass);
+
+
+--
 -- Name: job_titles id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -255,6 +301,14 @@ ALTER TABLE ONLY public.departments
 
 ALTER TABLE ONLY public.employees
     ADD CONSTRAINT employees_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: employments employments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employments
+    ADD CONSTRAINT employments_pkey PRIMARY KEY (id);
 
 
 --
@@ -345,6 +399,20 @@ CREATE UNIQUE INDEX index_employees_on_lower_email ON public.employees USING btr
 
 
 --
+-- Name: index_employments_on_employee_id_and_hired_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employments_on_employee_id_and_hired_on ON public.employments USING btree (employee_id, hired_on);
+
+
+--
+-- Name: index_employments_one_open_per_employee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employments_one_open_per_employee ON public.employments USING btree (employee_id) WHERE (separated_on IS NULL);
+
+
+--
 -- Name: index_job_titles_on_lower_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -357,6 +425,14 @@ CREATE UNIQUE INDEX index_job_titles_on_lower_name ON public.job_titles USING bt
 
 ALTER TABLE ONLY public.employees
     ADD CONSTRAINT fk_rails_0025f65a97 FOREIGN KEY (department_id) REFERENCES public.departments(id);
+
+
+--
+-- Name: employments fk_rails_2a715e227c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employments
+    ADD CONSTRAINT fk_rails_2a715e227c FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 
 --
@@ -390,6 +466,7 @@ ALTER TABLE ONLY public.employees
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203180000'),
 ('20261203170000'),
 ('20261203160000'),
 ('20261203150000'),

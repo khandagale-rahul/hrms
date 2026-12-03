@@ -142,4 +142,13 @@ RSpec.describe Employee do
         .to raise_error(ActiveRecord::InvalidForeignKey)
     end
   end
+
+  describe "employments" do
+    it "cannot be destroyed while it still has employments" do
+      employee = create(:employment).employee
+
+      expect(employee.destroy).to be(false)
+      expect(employee.errors[:base]).to include("Cannot delete record because dependent employments exist")
+    end
+  end
 end

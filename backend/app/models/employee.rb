@@ -40,6 +40,7 @@ class Employee < ApplicationRecord
   belongs_to :country, foreign_key: :country_code, inverse_of: :employees
   belongs_to :department
   belongs_to :job_title
+  has_many :employments, inverse_of: :employee, dependent: :restrict_with_error
 
   # Assigned by the database on insert (see the employee_code_seq default).
   attr_readonly :employee_code
