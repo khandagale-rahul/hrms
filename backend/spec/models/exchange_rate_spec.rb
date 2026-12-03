@@ -79,7 +79,7 @@ RSpec.describe ExchangeRate do
     let(:attrs) { { usd_per_unit: 1, as_of: Date.new(2026, 1, 1) } }
 
     it "rejects a malformed currency code" do
-      expect { described_class.insert_all!([ attrs.merge(currency_code: "eu") ]) }
+      expect { described_class.insert_all!([ attrs.merge(currency_code: "EU1") ]) }
         .to raise_error(ActiveRecord::CheckViolation)
     end
 

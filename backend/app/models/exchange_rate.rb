@@ -5,6 +5,8 @@ class ExchangeRate < ApplicationRecord
 
   self.primary_key = "currency_code"
 
+  has_many :countries, foreign_key: :currency_code, inverse_of: :exchange_rate, dependent: :restrict_with_error
+
   normalizes :currency_code, with: ->(code) { code.strip.upcase }
 
   validates :currency_code, presence: true,
